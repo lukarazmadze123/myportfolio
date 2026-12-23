@@ -1,21 +1,21 @@
 /**
  * Films the first seconds of a visit: the dot filling while assets load, its fall, the light coming on.
  *
- *   node scripts/film.mjs [--mobile] [--frames 12] [--slow 900] [--url http://localhost:3100]
+ *   node scripts/film.mjs [--mobile] [--frames 12] [--slow 900] [--url http://localhost:3000]
  *
  * `--slow` holds back the 3D model by that many milliseconds, like a slow connection would.
  */
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
-import { chromium } from 'playwright'
+import { openBrowser } from './browser.mjs'
 
 const args = process.argv.slice(2)
 const value = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback)
 const mobile = args.includes('--mobile')
-const url = value('url', 'http://localhost:3100')
+const url = value('url', 'http://localhost:3000')
 const out = path.resolve('test-shots')
 await mkdir(out, { recursive: true })
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'] })
+const browser = await openBrowser()
 const context = await browser.newContext(
   mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } },
 )

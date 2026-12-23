@@ -1,16 +1,16 @@
 /**
  * Moves around the site the way people do: links, header, back button, shared links, reload, keyboard.
  *
- *   node scripts/check-nav.mjs [--url http://localhost:3100] [--mobile]
+ *   node scripts/check-nav.mjs [--url http://localhost:3000] [--mobile]
  */
-import { chromium } from 'playwright'
+import { openBrowser } from './browser.mjs'
 
 const args = process.argv.slice(2)
-const url = args.includes('--url') ? args[args.indexOf('--url') + 1] : 'http://localhost:3100'
+const url = args.includes('--url') ? args[args.indexOf('--url') + 1] : 'http://localhost:3000'
 const mobile = args.includes('--mobile')
 const device = mobile ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } }
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'] })
+const browser = await openBrowser()
 const page = await browser.newPage(device)
 page.setDefaultTimeout(8000)
 let failed = 0

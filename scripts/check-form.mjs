@@ -2,18 +2,18 @@
  * Walks through every state of the contact form with a fake Web3Forms.
  * Needs a server that knows a key (any text will do): NEXT_PUBLIC_WEB3FORMS_KEY in .env.local.
  *
- *   node scripts/check-form.mjs [--url http://localhost:3100] [--mobile]
+ *   node scripts/check-form.mjs [--url http://localhost:3000] [--mobile]
  */
 import { mkdir } from 'node:fs/promises'
-import { chromium } from 'playwright'
+import { openBrowser } from './browser.mjs'
 
 const args = process.argv.slice(2)
-const url = args.includes('--url') ? args[args.indexOf('--url') + 1] : 'http://localhost:3100'
+const url = args.includes('--url') ? args[args.indexOf('--url') + 1] : 'http://localhost:3000'
 const mobile = args.includes('--mobile')
 const name = mobile ? 'mobile' : 'desktop'
 await mkdir('test-shots', { recursive: true })
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'] })
+const browser = await openBrowser()
 const page = await browser.newPage(
   mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } },
 )

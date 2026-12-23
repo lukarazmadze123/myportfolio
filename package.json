@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "model": "node scripts/build-model.mjs",
     "stills": "node scripts/stills.mjs",
-    "todos": "node scripts/todos.mjs"
+    "todos": "node scripts/todos.mjs",
+    "check": "node scripts/check-dot.mjs && node scripts/check-nav.mjs && node scripts/check-nav.mjs --mobile"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

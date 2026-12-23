@@ -2,7 +2,7 @@
  * Screenshots of any moment of the story.
  *
  *   node scripts/shots.mjs opening:0,0.8,1.6 disciplines:0.4 [--mobile] [--both] [--reduced]
- *                          [--url http://localhost:3100] [--out test-shots] [--eval "js"]
+ *                          [--url http://localhost:3000] [--out test-shots] [--eval "js"]
  *
  * Other pages have no scenes, so there the numbers are screens from the top:
  *   node scripts/shots.mjs --path /work/tortini/ --at 0,1,2.5
@@ -11,12 +11,12 @@
  */
 import { mkdir } from 'node:fs/promises'
 import path from 'node:path'
-import { chromium } from 'playwright'
+import { openBrowser } from './browser.mjs'
 
 const args = process.argv.slice(2)
 const flag = (name) => args.includes(`--${name}`)
 const value = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback)
-const url = value('url', 'http://localhost:3100')
+const url = value('url', 'http://localhost:3000')
 const out = path.resolve(value('out', 'test-shots'))
 const inject = value('eval', '')
 const wait = Number(value('wait', 350))
@@ -35,10 +35,7 @@ const DEVICES = {
 const devices = flag('both') ? ['desktop', 'mobile'] : flag('mobile') ? ['mobile'] : ['desktop']
 
 await mkdir(out, { recursive: true })
-const browser = await chromium.launch({
-  channel: 'chrome',
-  args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'],
-})
+const browser = await openBrowser()
 
 await Promise.all(
   devices.map(async (device) => {

@@ -14,9 +14,9 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { projects } from '../src/content/projects.ts'
+import { openBrowser } from './browser.mjs'
 
 const args = process.argv.slice(2)
 const url = args.includes('--url') ? args[args.indexOf('--url') + 1] : 'http://localhost:3000'
@@ -25,7 +25,7 @@ const out = path.resolve('public/stills')
 await mkdir(out, { recursive: true })
 await mkdir('public/social', { recursive: true })
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] })
+const browser = await openBrowser()
 const size = (info) => `${Math.round(info.size / 1024)} KB`
 const quiet = 'nextjs-portal { display: none }'
 

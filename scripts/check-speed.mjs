@@ -1,21 +1,21 @@
 /**
  * Scrolls the whole story at a steady pace and counts frames, scene by scene.
- * Run it against the production build: `npm run build && npx serve out -l 3200`.
+ * Run it against the production build: `npm run build && npm start`.
  *
- *   node scripts/check-speed.mjs [--url http://localhost:3200] [--mobile] [--cpu 2] [--pace 1.4]
+ *   node scripts/check-speed.mjs [--url http://localhost:3000] [--mobile] [--cpu 2] [--pace 1.4]
  *
  * --cpu slows the processor down by that factor, --pace is the speed in screens per second.
  */
-import { chromium } from 'playwright'
+import { openBrowser } from './browser.mjs'
 
 const args = process.argv.slice(2)
 const value = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback)
-const url = value('url', 'http://localhost:3200')
+const url = value('url', 'http://localhost:3000')
 const mobile = args.includes('--mobile')
 const cpu = Number(value('cpu', 2))
 const pace = Number(value('pace', 1.4))
 
-const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'] })
+const browser = await openBrowser()
 const page = await browser.newPage(mobile ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true } : { viewport: { width: 1440, height: 900 } })
 page.on('pageerror', (e) => console.log('page error:', e.message.slice(0, 300)))
 await page.goto(`${url}/?debug`)

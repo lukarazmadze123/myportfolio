@@ -8,14 +8,14 @@
  *   - on the way up it is exactly where it was on the way down
  *   - the header can be read on everything it passes over
  *
- *   node scripts/check-dot.mjs [--url http://localhost:3100] [--step 0.1] [--mobile | --desktop]
+ *   node scripts/check-dot.mjs [--url http://localhost:3000] [--step 0.1] [--mobile | --desktop]
  */
-import { chromium } from 'playwright'
 import sharp from 'sharp'
+import { openBrowser } from './browser.mjs'
 
 const args = process.argv.slice(2)
 const value = (name, fallback) => (args.includes(`--${name}`) ? args[args.indexOf(`--${name}`) + 1] : fallback)
-const url = value('url', 'http://localhost:3100')
+const url = value('url', 'http://localhost:3000')
 const step = Number(value('step', 0.1))
 const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 } },
@@ -34,7 +34,7 @@ async function walk(name) {
   const lines = []
   const say = (text) => lines.push(`[${name}] ${text}`)
   let bad = 0
-  const browser = await chromium.launch({ channel: 'chrome', args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--hide-scrollbars'] })
+  const browser = await openBrowser()
   const page = await browser.newPage(DEVICES[name])
   page.on('pageerror', (e) => {
     bad++
