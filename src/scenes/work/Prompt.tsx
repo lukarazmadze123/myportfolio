@@ -36,7 +36,7 @@ const parts = PARTS.map(({ label, text }) => ({
   }),
 }))
 
-const RUN = [0.92, 1.86] as const
+const RUN = [0.84, 1.86] as const
 const FLIGHT = 0.12
 const MOVE = [1.98, 2.24] as const
 const WIRES = [2.2, 2.4] as const
@@ -72,7 +72,7 @@ const nodes = (): { draft: Point; check: Point; result: Point } => {
   const { w, h, mobile } = viewport
   return mobile
     ? { draft: [w * 0.5, h * 0.585], check: [w * 0.5, h * 0.7], result: [w * 0.5, h * 0.775] }
-    : { draft: [w * 0.665, h * 0.5], check: [w * 0.79, h * 0.5], result: [w * 0.875, h * 0.5] }
+    : { draft: [w * 0.67, h * 0.5], check: [w * 0.82, h * 0.5], result: [w * 0.9, h * 0.5] }
 }
 
 /** The rules between the four parts run on as wires. */
@@ -102,7 +102,7 @@ function wires(m: Metrics, t: number): { inputs: Wire[]; forth: Wire; back: Wire
     const start: Point = [row.right + x, row.y + y]
     return wire([start, [lerp(start[0], draft[0], 0.6), start[1]], [lerp(start[0], draft[0], 0.4), draft[1]], draft])
   })
-  const arc = viewport.h * 0.17
+  const arc = viewport.h * 0.25
   return {
     inputs,
     forth: wire(straight(draft, check)),
@@ -203,7 +203,7 @@ export function Prompt({ project }: { project: Project }) {
           scale = lerp(1, slot.scale, ease.outQuad(k))
           if (k >= 1) alpha = 0
         } else if (k > 0) {
-          x = at.x - k * 46
+          x = at.x - k * m.size * 1.35
           y = at.y + k * k * viewport.h * 0.3
           turn = -k * 50
           alpha = 1 - k
@@ -249,12 +249,13 @@ export function Prompt({ project }: { project: Project }) {
         line(paths[5], g.back, unlerp(TRIP.check, TRIP.back, t))
         line(paths[6], g.out, unlerp(TRIP.again, TRIP.out, t))
         const { draft, check } = nodes()
-        const seat = (name: string, [x, y]: Point, on: number) => {
+        const seat = (name: string, [x, y]: Point, on: number, done: number) => {
           const node = svg.querySelector<SVGGElement>(`[data-node="${name}"]`)!
           node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${ease.outCubic(on).toFixed(3)})`)
+          node.style.setProperty('--done', ease.outCubic(done).toFixed(3))
         }
-        seat('draft', draft, unlerp(WIRES[0], WIRES[1], t))
-        seat('check', check, unlerp(TRIP.draft - 0.06, TRIP.check - 0.02, t))
+        seat('draft', draft, unlerp(WIRES[0], WIRES[1], t), unlerp(TRIP.draft, TRIP.draft + 0.05, t))
+        seat('check', check, unlerp(TRIP.draft - 0.06, TRIP.check - 0.02, t), unlerp(TRIP.again, TRIP.again + 0.05, t))
         svg.style.opacity = String(1 - unlerp(0.1, 0.6, card.grow))
       }
 
@@ -286,7 +287,7 @@ export function Prompt({ project }: { project: Project }) {
         if (!metrics.current) measure()
         return metrics.current!
       }
-      const radius = () => (viewport.mobile ? 8 : 11)
+      const radius = () => (viewport.mobile ? 8 : clamp(viewport.w * 0.0098, 10, 18))
       /** Sits in front of the line and nods at every word that passes. */
       const reading = (t: number): PoseInput => {
         const m = mine()
@@ -297,7 +298,7 @@ export function Prompt({ project }: { project: Project }) {
         const u = unlerp(m.x[i], m.x[i + 1] ?? m.line, passed)
         const nod = t > RUN[0] && t < RUN[1] ? Math.sin(Math.PI * u) : 0
         const r = radius()
-        return { x: at.x - r * (viewport.mobile ? 1.5 : 2.2), y: at.y + 2 - nod * r * 0.95, r }
+        return { x: at.x - r * (viewport.mobile ? 1.5 : 2.2), y: at.y + m.size * 0.07 - nod * r * 0.95, r }
       }
       /** Runs along one wire. */
       const along = (pick: (g: ReturnType<typeof wires>) => Wire, from: number, to: number): DotMove => ({
@@ -393,11 +394,13 @@ export function Prompt({ project }: { project: Project }) {
             <path key={i} pathLength={1} />
           ))}
           <g data-node="draft">
-            <circle r="7" />
+            <circle r="9" />
+            <circle r="4.5" />
             <text>Draft</text>
           </g>
           <g data-node="check">
-            <circle r="7" />
+            <circle r="9" />
+            <circle r="4.5" />
             <text>Check</text>
           </g>
         </svg>
