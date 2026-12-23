@@ -6,6 +6,7 @@ import type { Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove } from '@/engine/dot'
 import { ease } from '@/engine/math'
+import { loadPicture } from '@/engine/picture'
 import { viewport } from '@/engine/viewport'
 import { ARRIVE, drawJourney, here, type JourneyArt } from './journeyMap'
 import css from './Journey.module.css'
@@ -24,13 +25,11 @@ export function Journey({ project }: { project: Project }) {
     const style = getComputedStyle(document.documentElement)
     art.current.serif = style.getPropertyValue('--font-boska') || 'serif'
     art.current.sans = style.getPropertyValue('--font-switzer') || 'sans-serif'
-    project.screens.forEach((screen, i) => {
-      art.current.images[i] = null
-      if (!screen.src) return
-      const image = new Image()
-      image.onload = () => (art.current.images[i] = image)
-      image.src = `/projects/${project.slug}/${screen.src}`
-    })
+    art.current.images = project.screens.map(() => null)
+    const forget = project.screens.flatMap((screen, i) =>
+      screen.src ? [loadPicture(`/projects/${project.slug}/${screen.src}`, (image) => (art.current.images[i] = image))] : [],
+    )
+    return () => forget.forEach((stop) => stop())
   }, [project])
 
   const frame = useCallback((t: number) => {

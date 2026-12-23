@@ -294,7 +294,7 @@ function drawScreen(ctx: CanvasRenderingContext2D, x: number, foot: number, widt
     ctx.beginPath()
     ctx.rect(left, top, width, height)
     ctx.clip()
-    ctx.drawImage(image, left, top, image.naturalWidth * scale, image.naturalHeight * scale)
+    ctx.drawImage(image, left + (width - image.naturalWidth * scale) / 2, top, image.naturalWidth * scale, image.naturalHeight * scale)
     ctx.restore()
     return
   }

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import geo from '@/content/geo.json'
 import { Drawn } from '@/components/Drawn'
 import type { Project } from '@/content/projects'
@@ -8,9 +8,11 @@ import streets from '@/content/streets.json'
 import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { clamp, ease, lerp, lerpSize, unlerp } from '@/engine/math'
+import { loadPicture } from '@/engine/picture'
 import { viewport } from '@/engine/viewport'
 import type { WipeTiming } from '@/engine/wipe'
 import css from './Cake.module.css'
+import { cut, drawShot, type Slice } from './cakeShot'
 import { sceneId, World } from './World'
 import world from './world.module.css'
 
@@ -42,16 +44,23 @@ const HOPS = geo.city.districts.map((_, i) => (i < 8 ? DROP.to + i * 0.066 : [2.
 
 const time = (id: string) => (viewport.still ? 1.77 : director.time(id))
 
+/** The finished page, before it leaves. */
+const pageSize = () => {
+  const { w, h, mobile } = viewport
+  return { width: 2 * (mobile ? w * 0.5 - 20 : Math.min(w * 0.22, h * 0.38)), height: h * (mobile ? 0.5 : 0.74) }
+}
+
 function cakeAt(t: number) {
   const { w, h, mobile } = viewport
+  const page = pageSize()
   const k = ease.inOutCubic(unlerp(FLATTEN[0], FLATTEN[1], t))
   const out = ease.inOutCubic(unlerp(PAGE_OUT[0], PAGE_OUT[1], t))
   const rx0 = mobile ? w * 0.33 : Math.min(w * 0.18, h * 0.3)
-  const rx = lerp(rx0, mobile ? w * 0.5 - 20 : Math.min(w * 0.22, h * 0.38), k)
+  const rx = lerp(rx0, page.width / 2, k)
   const b = lerp(rx0 * 0.2, 0, k)
   // The finished page scrolls away upwards. On a phone that would cross the copy, so it leaves sideways.
   const cx = w * (mobile ? 0.5 + out * 1.05 : 0.705)
-  const height = lerp(h * (mobile ? 0.34 : 0.5), h * (mobile ? 0.5 : 0.74), k)
+  const height = lerp(h * (mobile ? 0.34 : 0.5), page.height, k)
   // Every landing presses the stack a little.
   let press = 0
   for (let i = 0; i < LAYERS.length; i++) press += 0.035 * Math.sin(Math.PI * unlerp(landing(i), landing(i) + 0.075, t))
@@ -106,21 +115,38 @@ const set = (el: Element, attrs: Record<string, string | number>) => {
   for (const key in attrs) el.setAttribute(key, typeof attrs[key] === 'number' ? (attrs[key] as number).toFixed(2) : (attrs[key] as string))
 }
 
-function draw(t: number, el: HTMLElement) {
+/** The icing on top, before the cake becomes a page. */
+const dripOf = (i: number, height: number, k: number) => (LAYERS[i].id === 'header' ? (1 - k) * height * 0.66 : 0)
+
+/** The part of the page that each layer shows: how far down it starts, and how much of it. */
+const PARTS = LAYERS.map((layer, i) => ({ from: LAYERS.slice(i + 1).reduce((sum, { page }) => sum + page, 0), share: layer.page }))
+
+function draw(t: number, el: HTMLElement, shot: HTMLImageElement | null, ink: string) {
   const svg = el.querySelector<SVGSVGElement>('[data-cake]')!
   const shape = cakeAt(t)
   const { cx, rx, b, k, layers } = shape
   const showCake = shape.out < 1 && t > landing(0) - FALL
   svg.style.display = showCake ? 'block' : 'none'
+  const plate = el.querySelector<SVGSVGElement>('[data-plate]')!
+  plate.style.display = svg.style.display
+  const canvas = el.querySelector<HTMLCanvasElement>('[data-shot]')
+  if (canvas) canvas.style.display = showCake && shot ? 'block' : 'none'
   if (showCake) {
+    if (canvas && shot) {
+      const slices = layers.map(({ top, bottom, lift, shown }, i): Slice => {
+        const drip = dripOf(i, bottom - top, k)
+        return { shown, top: top - lift, bottom: bottom - lift, ...PARTS[i], front: band(shape, top - lift, bottom - lift, drip), drip }
+      })
+      drawShot(canvas, shot, shape, slices, pageSize(), ink)
+    }
     const groups = svg.querySelectorAll<SVGGElement>('[data-layer]')
     const type = clamp(rx / 260, 0.55, 1.3)
     groups.forEach((g, i) => {
       const { top, bottom, lift, shown } = layers[i]
-      g.style.display = shown ? 'block' : 'none'
-      if (!shown) return
+      g.style.display = shown && !shot ? 'block' : 'none'
+      if (!shown || shot) return
       g.setAttribute('transform', `translate(0 ${(-lift).toFixed(1)})`)
-      const drip = LAYERS[i].id === 'header' ? (1 - k) * (bottom - top) * 0.66 : 0
+      const drip = dripOf(i, bottom - top, k)
       set(g.querySelector('[data-top]')!, { cx, cy: top, rx, ry: Math.max(b, 0.01) })
       set(g.querySelector('[data-face]')!, { d: band(shape, top, bottom, drip) })
       const height = bottom - top
@@ -140,14 +166,18 @@ function draw(t: number, el: HTMLElement) {
         text.style.fontSize = `${(Number(text.dataset.size) * type).toFixed(1)}px`
       })
     })
-    const plate = svg.querySelector('[data-plate]')!
     const spread = ease.outCubic(unlerp(1.0, 1.14, t)) * (1 - k)
-    set(plate, { cx, cy: h2(shape), rx: rx * 1.28 * spread, ry: Math.max(0.01, b * 1.28 * spread) })
+    // Not down to nothing: the last of it would be a stray dash under the page.
+    plate.style.opacity = String(unlerp(0.02, 0.3, spread))
+    set(plate.firstElementChild!, { cx, cy: h2(shape), rx: rx * 1.28 * spread, ry: Math.max(0.01, b * 1.28 * spread) })
     const stem = svg.querySelector<SVGPathElement>('[data-stem]')!
     const c = cherry(t)
     const s = c.r / 17
     set(stem, { d: `M${c.x.toFixed(1)},${(c.y - c.r * 0.8).toFixed(1)}c${1 * s},${-16 * s} ${8 * s},${-32 * s} ${24 * s},${-40 * s}` })
-    stem.style.strokeDasharray = `${(ease.outCubic(unlerp(CHERRY.settle, CHERRY.settle + 0.1, t)) * (1 - unlerp(DROP.from - 0.04, DROP.from, t))).toFixed(3)} 1`
+    const grown = ease.outCubic(unlerp(CHERRY.settle, CHERRY.settle + 0.1, t)) * (1 - unlerp(DROP.from - 0.04, DROP.from, t))
+    stem.style.strokeDasharray = `${grown.toFixed(3)} 1`
+    // Its ends are round, so without any length it would still be a speck.
+    stem.style.visibility = grown > 0.01 ? 'visible' : 'hidden'
   }
 
   const map = el.querySelector<SVGSVGElement>('[data-map]')!
@@ -278,6 +308,16 @@ const LEFT = {
 export function Cake({ project }: { project: Project }) {
   const id = sceneId(project)
   const dotMoves = useMemo(() => () => moves(id), [id])
+  const src = project.screens[0]?.src
+  const shot = useRef<HTMLImageElement>(null)
+  useLayoutEffect(() => {
+    if (!src) return
+    return loadPicture(`/projects/${project.slug}/${src}`, (image) => {
+      cut(image, pageSize(), PARTS)
+      shot.current = image
+    })
+  }, [project, src])
+  const frame = useCallback((t: number, el: HTMLElement) => draw(t, el, shot.current, project.world.ink), [project])
   return (
     <World
       project={project}
@@ -286,8 +326,9 @@ export function Cake({ project }: { project: Project }) {
       rest={1.77}
       timing={TIMING}
       copy={[1.02, LEN]}
+      place={css.sheet}
       moves={dotMoves}
-      frame={draw}
+      frame={frame}
       hard={HARD}
       still={() => cherry(1.77)}
       flood={
@@ -316,8 +357,11 @@ export function Cake({ project }: { project: Project }) {
       <div className={css.veil} data-veil aria-hidden="true" />
       <p className="sr-only">Branches in {districts.map((d) => d.name).join(', ')}.</p>
 
+      <svg className={css.svg} data-plate aria-hidden="true">
+        <ellipse className={css.plate} />
+      </svg>
+      {src && <canvas className={css.shot} data-shot aria-hidden="true" />}
       <svg className={css.svg} data-cake aria-hidden="true">
-        <ellipse data-plate className={css.plate} />
         {LAYERS.map((layer) => (
           <g key={layer.id} data-layer className={css[layer.id]}>
             <ellipse data-top style={{ fill: layer.top }} />
