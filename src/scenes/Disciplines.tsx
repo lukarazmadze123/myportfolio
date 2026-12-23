@@ -10,7 +10,7 @@ import { useScene } from '@/engine/useScene'
 import { viewport } from '@/engine/viewport'
 import css from './Disciplines.module.css'
 
-const LEN = 3.9
+const LEN = 4.1
 
 const DISCIPLINES = [
   { name: 'Prompt engineering', line: 'Practical AI workflows for real-world use.', at: 0.42 },
@@ -53,7 +53,7 @@ export function Disciplines() {
         roll(i ? [names[i - 1], lines[i - 1]] : [q('[data-three]')], [names[i], lines[i]], at)
       })
 
-      const leave = LEN - 0.62
+      const leave = 3.36
       tl.to([q('[data-one]'), names[2], lines[2]], { yPercent: -112, duration: 0.16, ease: 'power2.in', stagger: 0.02 }, leave - 0.1)
 
       tl.to(q('[data-guides]'), { autoAlpha: 0, duration: 0.18 }, 2.6)
@@ -86,6 +86,8 @@ export function Disciplines() {
         { scene: 'disciplines', from: DRAW.circle[0], to: DRAW.circle[1], path: compass, ease: ease.linear },
         { scene: 'disciplines', from: DRAW.plumb[0], to: DRAW.plumb[1], pose: () => compass(0.5), ease: ease.linear },
         { scene: 'disciplines', from: 2.5, to: 2.8, pose: () => lamp((director.time('disciplines') - 2.75) / 0.55), ease: ease.inOutSine, arc: 0.18 },
+        // It leaves the lamp behind and gets ready to become a world.
+        { scene: 'disciplines', from: 3.32, to: 3.5, pose: () => ({ x: viewport.w * 0.5, y: viewport.h * 0.5, r: mobile ? 11 : 15 }), ease: ease.inOutSine, arc: -0.12 },
       ]
     },
     head: (mobile) => [

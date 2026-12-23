@@ -1,0 +1,119 @@
+'use client'
+
+import Link from 'next/link'
+import { useEffect, ViewTransition, type CSSProperties, type ReactNode } from 'react'
+import type { Project } from '@/content/projects'
+import { director } from '@/engine/director'
+import type { DotMove, PoseInput } from '@/engine/dot'
+import { ink } from '@/engine/ink'
+import { onTick } from '@/engine/loop'
+import { composeStill } from '@/engine/still'
+import { useScene, type SceneContext } from '@/engine/useScene'
+import { viewport } from '@/engine/viewport'
+import { LAP, WIPE, wipe, type WipeTiming } from '@/engine/wipe'
+import css from './world.module.css'
+
+export const sceneId = (project: Project) => `work-${project.slug}`
+
+export interface WorldProps {
+  project: Project
+  len: number
+  /** Screens on a phone. The story is the same, the thumb travels less. */
+  lenMobile: number
+  rest: number
+  timing?: WipeTiming
+  /** Shown on the orange itself, before the world opens. */
+  flood?: ReactNode
+  /** When the copy arrives and leaves. */
+  copy: [number, number]
+  build?: (ctx: SceneContext) => void
+  moves?: (ctx: Omit<SceneContext, 'tl'>) => DotMove[]
+  /** Runs every frame while the scene is on, with its time in screens. */
+  frame?: (t: number, el: HTMLElement) => void
+  /** Where the dot rests in the still version. */
+  still: () => PoseInput
+  /** Moves the copy, when the middle of the left side is taken. */
+  place?: string
+  children: ReactNode
+}
+
+export function World({ project, len, lenMobile, rest, timing = WIPE, flood, copy, build, moves, frame, still, place = '', children }: WorldProps) {
+  const id = sceneId(project)
+  const ref = useScene({
+    id,
+    len,
+    rest,
+    build(ctx) {
+      const { tl, all } = ctx
+      const lines = all('[data-copy] > *')
+      tl.fromTo(lines, { yPercent: 40, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.16, stagger: 0.035, ease: 'power2.out' }, copy[0])
+      if (copy[1] < len) tl.to(lines, { yPercent: -30, autoAlpha: 0, duration: 0.14, stagger: 0.02, ease: 'power1.in' }, copy[1])
+      build?.(ctx)
+    },
+    moves,
+  })
+
+  useEffect(() => {
+    const el = ref.current!
+    if (viewport.reduced) return composeStill(el, () => frame?.(rest, el), still)
+    const orange = el.querySelector<HTMLElement>('[data-flood]')!
+    const ground = el.querySelector<HTMLElement>('[data-ground]')!
+    const drops = [ink.set(id, timing.flood[1] * 0.62, '#060505'), ink.set(id, lerpTime(timing), project.world.ink)]
+    let state = ''
+    const untick = onTick('dom', () => {
+      const y = director.y
+      const near = y > director.at(id, 0) - viewport.h * 0.1 && y < director.at(id, len) + viewport.h * 1.2
+      if (near !== (el.dataset.on === 'true')) el.dataset.on = String(near)
+      if (!near) return
+      const w = wipe(id, timing)
+      const next = w.full ? 'full' : `${w.x.toFixed(1)} ${w.y.toFixed(1)} ${w.out.toFixed(1)} ${w.inner.toFixed(1)}`
+      if (next !== state) {
+        state = next
+        orange.style.visibility = w.full || w.out <= 0 ? 'hidden' : 'visible'
+        orange.style.clipPath = `circle(${w.out.toFixed(1)}px at ${w.x.toFixed(1)}px ${w.y.toFixed(1)}px)`
+        ground.style.visibility = w.inner <= 0 ? 'hidden' : 'visible'
+        ground.style.clipPath = w.full ? 'none' : `circle(${w.inner.toFixed(1)}px at ${w.x.toFixed(1)}px ${w.y.toFixed(1)}px)`
+      }
+      if (w.inner > 0) frame?.(director.time(id), el)
+    })
+    return () => {
+      untick()
+      for (const drop of drops) drop()
+    }
+  }, [frame, id, len, project, ref, rest, still, timing])
+
+  const { paper, ink: color, soft, accent } = project.world
+  return (
+    <section
+      className="scene"
+      id={id}
+      data-scene={id}
+      ref={ref}
+      style={{ '--len': len, '--len-m': lenMobile, '--lap': LAP, '--paper': paper, '--ink': color, '--soft': soft, '--accent': accent } as CSSProperties}
+    >
+      <div className={`stage ${css.stage}`}>
+        <div className={css.flood} data-flood>
+          {flood}
+        </div>
+        <div className={css.ground} data-ground>
+          <div className={`${css.copy} ${project.name.length > 9 ? css.long : ''} ${place}`} data-copy>
+            <ViewTransition name={`name-${project.slug}`} share="morph" default="none">
+              <h3 className={css.name}>{project.name}</h3>
+            </ViewTransition>
+            <p className={css.summary}>{project.summary}</p>
+            <p className={css.role}>{project.role}</p>
+            <p className={css.more}>
+              <Link className="link" href={`/work/${project.slug}`} aria-label={`Read the ${project.name} case study`}>
+                Read the case study
+              </Link>
+            </p>
+          </div>
+          {children}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+/** The header changes colour when the new world reaches the top edge. */
+const lerpTime = ({ open }: WipeTiming) => open[0] + (open[1] - open[0]) * 0.62

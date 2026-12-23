@@ -1,0 +1,111 @@
+/* A world covers everything below it. Only its circle is visible while the dot opens it. */
+.stage {
+  z-index: var(--z-world);
+  pointer-events: none;
+}
+.flood,
+.ground {
+  position: absolute;
+  inset: 0;
+}
+.flood {
+  background: var(--orange);
+  color: var(--black);
+}
+.ground {
+  background: var(--paper);
+  color: var(--ink);
+  overflow: clip;
+}
+.stage a,
+.stage button {
+  pointer-events: auto;
+}
+.stage ::selection {
+  color: var(--black);
+}
+:global(html:not(.motion)) .ground {
+  position: relative;
+  min-height: 100svh;
+}
+:global(html:not(.motion)) .flood {
+  position: relative;
+  padding: 18vh var(--margin);
+}
+:global(html:not(.motion)) .flood:empty {
+  display: none;
+}
+
+.selected {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(64px, 15vw, 280px);
+  letter-spacing: -0.02em;
+  line-height: 0.86;
+  text-align: center;
+}
+:global(html:not(.motion)) .selected {
+  position: static;
+}
+
+/* The copy of a project: name, what it is, what Luka did, where to read more. */
+.copy {
+  position: absolute;
+  z-index: 3;
+  left: var(--margin);
+  top: 50%;
+  width: min(36vw, 640px);
+  transform: translateY(-50%);
+}
+.name {
+  font-size: clamp(56px, 8.4vw, 168px);
+  line-height: 0.9;
+  letter-spacing: -0.025em;
+  margin-left: -0.03em;
+}
+.long .name {
+  font-size: clamp(48px, 5.9vw, 118px);
+  line-height: 0.96;
+}
+.summary {
+  margin-top: 1.1em;
+  max-width: 19em;
+  font-size: clamp(19px, 1.65vw, 28px);
+  line-height: 1.36;
+}
+.role {
+  margin-top: 0.7em;
+  color: var(--soft);
+}
+.more {
+  margin-top: 1.4em;
+}
+
+@media (max-width: 899px) {
+  .copy {
+    top: 84px;
+    right: var(--margin);
+    width: auto;
+    transform: none;
+  }
+  .name {
+    font-size: 19vw;
+  }
+  .long .name {
+    font-size: 12.6vw;
+  }
+  .summary {
+    margin-top: 0.7em;
+    font-size: 18px;
+    max-width: 17em;
+  }
+  .role {
+    margin-top: 0.35em;
+    font-size: 15px;
+  }
+  .more {
+    margin-top: 0.4em;
+  }
+}

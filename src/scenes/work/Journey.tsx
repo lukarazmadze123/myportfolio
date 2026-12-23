@@ -1,0 +1,76 @@
+'use client'
+
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import type { Project } from '@/content/projects'
+import { director } from '@/engine/director'
+import type { DotMove } from '@/engine/dot'
+import { ease } from '@/engine/math'
+import { viewport } from '@/engine/viewport'
+import { ARRIVE, drawJourney, here, type JourneyArt } from './journeyMap'
+import css from './Journey.module.css'
+import { sceneId, World } from './World'
+
+const LEN = 3.58
+const REST = 2.8
+
+export function Journey({ project }: { project: Project }) {
+  const id = sceneId(project)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const art = useRef<JourneyArt>({ serif: 'serif', sans: 'sans-serif', images: [], titles: project.screens.map((s) => s.title) })
+
+  useEffect(() => {
+    const style = getComputedStyle(document.documentElement)
+    art.current.serif = style.getPropertyValue('--font-boska') || 'serif'
+    art.current.sans = style.getPropertyValue('--font-switzer') || 'sans-serif'
+    project.screens.forEach((screen, i) => {
+      art.current.images[i] = null
+      if (!screen.src) return
+      const image = new Image()
+      image.onload = () => (art.current.images[i] = image)
+      image.src = `/projects/${project.slug}/${screen.src}`
+    })
+  }, [project])
+
+  const frame = useCallback((t: number) => {
+    const el = canvas.current
+    if (!el) return
+    const ratio = Math.min(window.devicePixelRatio || 1, viewport.mobile ? 1.75 : 1.5)
+    const [w, h] = [Math.round(viewport.w * ratio), Math.round(viewport.h * ratio)]
+    if (el.width !== w || el.height !== h) {
+      el.width = w
+      el.height = h
+    }
+    const ctx = el.getContext('2d')!
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
+    drawJourney(ctx, t, art.current)
+  }, [])
+
+  const moves = useMemo(() => () => {
+    const pose = () => {
+      const t = director.time(id)
+      const p = here(t)
+      return { x: p.x, y: p.y, r: viewport.mobile ? 8 : 11 }
+    }
+    const list: DotMove[] = [{ scene: id, from: 0.72, to: ARRIVE[0], pose, ease: ease.inOutSine, arc: 0.12 }]
+    return list
+  }, [id])
+
+  return (
+    <World
+      project={project}
+      len={LEN}
+      lenMobile={2.8}
+      rest={REST}
+      copy={[0.66, LEN]}
+      moves={moves}
+      frame={frame}
+      still={() => ({ ...here(REST), r: 11 })}
+      place={css.copy}
+    >
+      <canvas ref={canvas} className={css.canvas} aria-hidden="true" />
+      <p className="sr-only">
+        The route runs from Tbilisi through Mtskheta, Ananuri, Gudauri and Stepantsminda to Gergeti.
+      </p>
+    </World>
+  )
+}

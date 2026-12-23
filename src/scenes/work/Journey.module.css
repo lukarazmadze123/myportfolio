@@ -1,0 +1,18 @@
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* The copy stands in the sky. */
+.copy {
+  top: 12.5svh;
+  transform: none;
+  width: min(56vw, 900px);
+}
+@media (max-width: 899px) {
+  .copy {
+    top: 84px;
+    width: auto;
+  }
+}

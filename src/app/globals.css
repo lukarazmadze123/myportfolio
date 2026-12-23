@@ -232,6 +232,13 @@ canvas {
   contain: strict;
 }
 
+.still-dot {
+  position: absolute;
+  z-index: 4;
+  border-radius: 50%;
+  background: var(--orange);
+}
+
 [data-scene]:focus {
   outline: none;
 }

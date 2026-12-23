@@ -1,0 +1,104 @@
+.svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.svg [data-top],
+.svg [data-face] {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.plate {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.guide {
+  fill: none;
+}
+.rule {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 0.8;
+}
+.stem {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.svg text {
+  font-family: var(--display);
+  font-weight: 500;
+  fill: var(--ink);
+}
+.header [data-top],
+.header [data-face] {
+  stroke-opacity: 1;
+}
+.branches text {
+  font-family: var(--text);
+  font-weight: 400;
+}
+.footer text {
+  fill: var(--paper);
+}
+.icon path {
+  fill: none;
+  stroke: #f7e7dc;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+/* Map. It thins out where the copy stands. */
+.map {
+  mask-image: linear-gradient(90deg, transparent 33%, #000 46%);
+}
+@media (max-width: 899px) {
+  .map {
+    mask-image: linear-gradient(transparent 31%, #000 38%);
+  }
+}
+.streets {
+  fill: none;
+  stroke: #cbb7a2;
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+}
+.bank,
+.water {
+  fill: none;
+  stroke-linejoin: round;
+}
+.bank {
+  stroke: #b9a48f;
+}
+.water {
+  stroke: #efe2cf;
+}
+.seat {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+[data-lit] .seat {
+  fill: var(--accent);
+  stroke: var(--accent);
+}
+.svg [data-district] text {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+.svg [data-district] text,
+.svg .town {
+  font-size: clamp(17px, 1.75vw, 30px);
+}
+.svg .town {
+  fill: var(--soft);
+}
