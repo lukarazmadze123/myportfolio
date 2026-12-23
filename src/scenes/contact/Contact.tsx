@@ -6,7 +6,7 @@ import { site, topics } from '@/config/site'
 import { director } from '@/engine/director'
 import { blend, dot } from '@/engine/dot'
 import { headTrack } from '@/engine/head'
-import { ink } from '@/engine/ink'
+import { ink, NIGHT, ORANGE } from '@/engine/ink'
 import { onTick, remeasure } from '@/engine/loop'
 import { ease } from '@/engine/math'
 import { stage } from '@/engine/stage'
@@ -47,8 +47,8 @@ export function Contact() {
     const untick = onTick('dom', () => {
       if (director.y < director.at('contact', 0) - viewport.h * 0.7) return
       // Black on the orange, ivory on the black that is left when it gathers itself.
-      if (stage.finale) ink.cover('#efe8dc')
-      ink.cover('#060505', stage.finale ? dot.pose : undefined)
+      if (stage.finale) ink.cover(NIGHT)
+      ink.cover(ORANGE, stage.finale ? dot.pose : undefined)
     })
     return () => {
       untick()

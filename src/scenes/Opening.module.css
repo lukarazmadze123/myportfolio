@@ -84,7 +84,7 @@
 .foot {
   position: absolute;
   left: var(--margin);
-  bottom: clamp(24px, 4.4svh, 44px);
+  bottom: calc(var(--bars) + clamp(24px, 4.4svh, 44px));
   display: flex;
   align-items: flex-end;
   gap: clamp(32px, 4vw, 72px);
@@ -102,8 +102,10 @@
 
 @media (max-aspect-ratio: 1/1) {
   .headline {
-    --size: min(21.9vw, 13.2svh);
-    top: 72px;
+    /* Smaller on short phones, so there is room for his face under it. Not a media query: the height
+       that those ask for changes while the toolbars fold away, and the sentence would jump. */
+    --size: min(21.9vw, 15.6svh - 33px);
+    top: clamp(66px, 9svh + 6px, 72px);
     line-height: 0.86;
   }
   .line[data-line='0'] .word {
@@ -125,7 +127,7 @@
     align-items: flex-start;
     gap: 18px;
     right: var(--margin);
-    bottom: 28px;
+    bottom: calc(var(--bars) + 28px);
   }
   .copy {
     width: auto;
@@ -134,28 +136,25 @@
     line-height: 1.42;
   }
 }
-/* Short phones: a smaller sentence, so there is room for his face under it. */
-@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
-  .headline {
-    --size: min(21.9vw, 10.6svh);
-    top: 66px;
-  }
-}
 
 /* A phone on its side: hardly any height, so everything sits closer together. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .headline {
-    --size: min(18.4vw, 21svh);
+    /* The second part leaves room for the text below on the smallest ones. */
+    --size: min(18.4vw, 21svh, 41.6svh - 74px);
     top: 56px;
   }
   .foot {
-    bottom: 18px;
+    right: var(--margin);
+    bottom: calc(var(--bars) + 18px);
     gap: 28px;
   }
   .copy {
-    width: 52vw;
+    /* The lines end before his mouth. Where they cannot, a dark edge keeps the letters apart from the marble. */
+    width: 51.5vw;
     font-size: 15px;
     line-height: 1.4;
+    text-shadow: 0 0 3px var(--black), 0 0 8px var(--black);
   }
   .actions {
     gap: 20px;

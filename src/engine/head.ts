@@ -69,7 +69,8 @@ export function anchorHead({ left, right, baseline, floor }: Anchor) {
   const wish = (mobile ? left + unit * 0.714 : right - unit * 0.147) / w
   const rest = headRest(mobile)
   rest.h = (unit * 2) / h
-  rest.x = mobile ? clamp(wish, 0.46, 0.66) : clamp(wish, 0.58, 0.83)
+  // On a phone held sideways the text needs the room in front of his mouth.
+  rest.x = mobile ? clamp(wish, 0.46, 0.66) : clamp(wish, h > 520 ? 0.58 : 0.62, 0.83)
   rest.y = (baseline + unit * (mobile ? 0.484 : 0.298)) / h
   return 1 - clamp((Math.abs(rest.x - wish) * w) / unit / 0.3)
 }

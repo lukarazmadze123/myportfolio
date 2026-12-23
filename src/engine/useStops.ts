@@ -1,7 +1,7 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { director } from './director'
 import { blend, dot, type Pose } from './dot'
-import { ink } from './ink'
+import { ink, NIGHT, type Ground } from './ink'
 import { getLenis, onTick, remeasure } from './loop'
 import { ease, unlerp } from './math'
 import { aim } from './navigate'
@@ -11,13 +11,15 @@ import { measureViewport, viewport } from './viewport'
 /**
  * On quiet pages the dot is a full stop that reads along: it finishes one heading,
  * and when that has been read it moves on to finish the next.
- * Marks its places with `[data-stop]`; parts with their own colours carry `data-ink`.
+ * Marks its places with `[data-stop]`; parts with their own colours carry `data-ink` and `data-paper`.
  */
-export function useStops(ref: RefObject<HTMLElement | null>, color: string) {
+export function useStops(ref: RefObject<HTMLElement | null>, ground: Ground) {
   // Before the paint and in the same step in which the old page goes, or the dot would hang in the air in between.
   useLayoutEffect(() => {
     measureViewport()
-    if (viewport.still) return
+    ink.base = ground
+    const restore = () => void (ink.base = NIGHT)
+    if (viewport.still) return restore
     const root = ref.current!
     let stops: { x: number; y: number; r: number }[] = []
     let limit = 0
@@ -47,7 +49,6 @@ export function useStops(ref: RefObject<HTMLElement | null>, color: string) {
     }
 
     stage.away = true
-    ink.base = color
     getLenis()?.scrollTo(window.scrollY, { immediate: true, force: true })
     if (dot.placed) aim()
     dot.glide(dot.placed ? 0.85 : 1.1)
@@ -57,8 +58,9 @@ export function useStops(ref: RefObject<HTMLElement | null>, color: string) {
     const observer = new ResizeObserver(() => remeasure())
     observer.observe(root)
     const parts = [...root.querySelectorAll<HTMLElement>('[data-ink]')]
+    const grounds = parts.map(({ dataset }) => ({ ink: dataset.ink!, paper: dataset.paper! }))
     const untick = onTick('dom', () => {
-      ink.base = parts.findLast((part) => part.getBoundingClientRect().top < 32)?.dataset.ink ?? color
+      ink.base = grounds[parts.findLastIndex((part) => part.getBoundingClientRect().top < 32)] ?? ground
     })
     return () => {
       untick()
@@ -66,7 +68,7 @@ export function useStops(ref: RefObject<HTMLElement | null>, color: string) {
       release()
       unwatch()
       stage.away = false
-      ink.base = ''
+      restore()
     }
-  }, [color, ref])
+  }, [ground, ref])
 }

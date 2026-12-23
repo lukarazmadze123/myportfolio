@@ -21,9 +21,12 @@ export function Header() {
     // Unknown at first: after a change of page the colours of the last one are still on.
     const shown: { name?: string; nav?: string } = {}
     let active: string | undefined
+    let bar: HTMLMetaElement | null = null
     return onTick('header', () => {
       if (shown.name !== ink.name) name.style.color = shown.name = ink.name
       if (shown.nav !== ink.nav) list.style.color = shown.nav = ink.nav
+      if (!bar?.isConnected) bar = document.querySelector('meta[name="theme-color"]')
+      if (bar && bar.content !== ink.bar) bar.content = ink.bar
       const now = home ? director.current()?.id : undefined
       if (now === active) return
       active = now

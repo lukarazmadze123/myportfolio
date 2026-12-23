@@ -23,6 +23,8 @@
   --text: var(--font-switzer), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
 
   --margin: clamp(20px, 2.78vw, 56px);
+  /* How much the toolbars of a phone may cover at the bottom of a pinned stage. */
+  --bars: 0px;
   --body: clamp(17px, 1.32vw, 21px);
   --small: clamp(15px, 1.06vw, 17px);
 
@@ -191,6 +193,9 @@ html:not(.js) .stage canvas {
 }
 .motion .scene:first-of-type {
   margin-top: 0;
+}
+.motion {
+  --bars: calc(100lvh - 100svh);
 }
 .motion .stage {
   position: sticky;

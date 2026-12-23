@@ -5,7 +5,7 @@ import { Drawn } from '@/components/Drawn'
 import { projects } from '@/content/projects'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
-import { ink } from '@/engine/ink'
+import { ink, NIGHT, ORANGE } from '@/engine/ink'
 import { onTick } from '@/engine/loop'
 import { ease, unlerp } from '@/engine/math'
 import { rehearse } from '@/engine/rehearse'
@@ -81,8 +81,10 @@ export function About() {
       if (!on) return
       air.style.transform = lift < 1 ? `translateY(calc(${((1 - lift) * 100).toFixed(2)}% - 2px))` : ''
       draw(t)
-      ink.cover(t < DAWN_INK ? before.ink : t < DUSK_INK ? '#060505' : '#efe8dc')
-      if (t > DAY.flood[0]) ink.cover('#060505', dot.pose)
+      if (t < DAWN_INK) ink.cover(before)
+      // The bar of the browser takes the colour of the sky in steps, not in every frame.
+      else ink.cover({ ink: t < DUSK_INK ? ORANGE.ink : NIGHT.ink, paper: skyColor(Math.round(t * 12) / 12) })
+      if (t > DAY.flood[0]) ink.cover(ORANGE, dot.pose)
     })
     const forget = rehearse([...el.querySelectorAll<HTMLElement>('.stage')], [{ play: () => draw(REST) }, { play: () => draw(2.4) }])
     return () => {

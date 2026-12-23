@@ -39,12 +39,15 @@ function Text({ parts }: { parts: (string | Todo)[] }) {
 
 export function Case({ project, next }: { project: Project; next: Project }) {
   const ref = useRef<HTMLElement>(null)
-  useStops(ref, project.world.ink)
+  useStops(ref, project.world)
   const { problem, work, result } = project.study
   const [first, ...others] = project.screens
 
   return (
     <main ref={ref}>
+      <noscript>
+        <style>{`[data-header] { color: ${project.world.ink} }`}</style>
+      </noscript>
       <article className={css.case} style={worldVars(project)}>
         <div className={css.hero}>
           <div className={css.facts}>
@@ -107,7 +110,7 @@ export function Case({ project, next }: { project: Project; next: Project }) {
         </section>
       </article>
 
-      <Link className={css.next} href={`/work/${next.slug}`} style={worldVars(next)} data-ink={next.world.ink}>
+      <Link className={css.next} href={`/work/${next.slug}`} style={worldVars(next)} data-ink={next.world.ink} data-paper={next.world.paper}>
         <span className={css.label}>Next project</span>
         <ViewTransition name={`name-${next.slug}`} share="morph" default="none">
           <h2 className={css.name} style={{ '--size': sizeOf(next.name), '--size-m': sizeOnPhone(next.name) } as React.CSSProperties}>

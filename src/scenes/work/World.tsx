@@ -5,7 +5,7 @@ import { useLayoutEffect, ViewTransition, type CSSProperties, type ReactNode } f
 import { worldVars, type Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
-import { ink } from '@/engine/ink'
+import { ink, ORANGE } from '@/engine/ink'
 import { onTick } from '@/engine/loop'
 import { rehearse } from '@/engine/rehearse'
 import { composeStill } from '@/engine/still'
@@ -88,9 +88,9 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
         // Once it is open it also covers the links of the world below.
         ground.style.pointerEvents = w.full ? 'auto' : ''
       }
-      if (w.out > 0) ink.cover('#060505', { x: w.x, y: w.y, r: w.out })
+      if (w.out > 0) ink.cover(ORANGE, { x: w.x, y: w.y, r: w.out })
       if (w.inner > 0) {
-        ink.cover(project.world.ink, w.full ? undefined : { x: w.x, y: w.y, r: w.inner })
+        ink.cover(project.world, w.full ? undefined : { x: w.x, y: w.y, r: w.inner })
         frame?.(director.time(id), el)
       }
     })

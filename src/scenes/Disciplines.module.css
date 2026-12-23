@@ -62,7 +62,7 @@
   .text {
     --size: 11.2vw;
     top: auto;
-    bottom: 56px;
+    bottom: max(56px, var(--bars) + 24px);
     right: var(--margin);
     width: auto;
     transform: none;
