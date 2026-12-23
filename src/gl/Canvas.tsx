@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Canvas as Fiber, useFrame, useThree } from '@react-three/fiber'
+import { portrait } from '@/engine/debug'
+import { head as state } from '@/engine/head'
 import { stage } from '@/engine/stage'
 import { loading } from '@/engine/loading'
 import { onTick } from '@/engine/loop'
@@ -28,6 +30,12 @@ function Renderer({ quality }: { quality: Quality }) {
         if (!alive) return instance.dispose()
         head.current = instance
         instance.warm(gl)
+        // Lets scripts/stills.mjs photograph any pose with the real shaders.
+        portrait.take = (pose) => {
+          Object.assign(state, pose)
+          instance.render(gl, 0)
+          return gl.domElement.toDataURL('image/png')
+        }
         loading.set('gpu', 1)
       })
       .catch((error: unknown) => {

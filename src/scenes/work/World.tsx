@@ -62,9 +62,8 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
     let state = ''
     const untick = onTick('dom', () => {
       const y = director.y
-      const near = y > director.at(id, 0) - viewport.h * 0.1 && y < director.at(id, len) + viewport.h * 1.2
-      if (near !== (el.dataset.on === 'true')) el.dataset.on = String(near)
-      if (!near) return
+      // Its stage is somewhere on the screen. Before its time it slides in with the page, unseen.
+      if (y < director.at(id, 0) - viewport.h * 1.2 || y > director.at(id, len) + viewport.h * 1.2) return
       const w = wipe(id, timing)
       const next = w.full ? 'full' : `${w.x.toFixed(1)} ${w.y.toFixed(1)} ${w.out.toFixed(1)} ${w.inner.toFixed(1)}`
       if (next !== state) {

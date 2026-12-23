@@ -50,6 +50,12 @@
   position: static;
 }
 
+/* Closed until the dot opens it. */
+:global(html.motion) .flood,
+:global(html.motion) .ground {
+  visibility: hidden;
+}
+
 /* The copy of a project: name, what it is, what Luka did, where to read more. */
 .copy {
   position: absolute;
