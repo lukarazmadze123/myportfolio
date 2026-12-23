@@ -27,7 +27,8 @@ import { MeshBVH } from 'three-mesh-bvh'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(ROOT, 'public/models')
-const SOURCE_DIR = path.join(OUT, 'source')
+/** Raw scans stay out of `public`, or the site would ship them. */
+const SOURCE_DIR = path.join(ROOT, 'assets-src')
 
 /* ------------------------------------------------------------------ worker: occlusion */
 

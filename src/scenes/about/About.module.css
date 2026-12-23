@@ -41,7 +41,7 @@
   height: 100%;
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .text {
     top: 82px;
   }
@@ -54,5 +54,36 @@
     width: auto;
     font-size: 16px;
     line-height: 1.44;
+  }
+}
+
+/* Low windows: the sentence gets smaller and the text wider, to stay above the hills. */
+@media (min-aspect-ratio: 17/10) {
+  .text {
+    top: calc(64px + 2.4svh);
+  }
+  .title {
+    font-size: min(9.3vw, 14.6svh);
+  }
+  .copy {
+    margin-top: 1em;
+    width: min(40em, 50vw);
+  }
+}
+/* A phone on its side: the sentence fits on one line, left of the tower. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .text {
+    top: 60px;
+  }
+  .title {
+    display: flex;
+    gap: 0.22em;
+    font-size: min(6.1vw, 13svh);
+  }
+  .copy {
+    margin-top: 0.6em;
+    width: min(36em, 62vw);
+    font-size: 15px;
+    line-height: 1.42;
   }
 }

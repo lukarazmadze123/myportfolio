@@ -41,7 +41,7 @@
   margin-top: 1em;
 }
 .name {
-  font-size: min(calc(var(--size) * 1vw), 58svh);
+  font-size: min(calc(var(--size) * 1vw), 56svh);
   line-height: 0.86;
   letter-spacing: -0.03em;
   margin-left: -0.035em;
@@ -126,11 +126,13 @@
   outline-offset: -12px;
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .name {
     font-size: calc(var(--size-m) * 1vw);
     line-height: 0.88;
   }
+}
+@media (max-width: 899px) {
   .part {
     display: block;
     margin-top: 104px;

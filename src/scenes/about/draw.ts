@@ -89,10 +89,15 @@ const lamp = (t: number, at: number) =>
 
 /* ------------------------------------------------------------------ camera */
 
-/** Poster units to pixels. A phone sees a part of the town and pans across it from Narikala to the tower. */
+/**
+ * Poster units to pixels. A phone sees a part of the town and pans across it from Narikala to the tower.
+ * A low, wide window sees more of the banks, so the hills never climb into the text.
+ */
 export function lens(t: number, sink = 0) {
   const { w, h, mobile } = viewport
-  const s = mobile ? (h / 900) * 0.64 : Math.min(w / 1440, h / 800)
+  const s = mobile ? (h / 900) * 0.64 : Math.min(w / 1440, Math.max(h / 900, w / 1910))
+  // The town is drawn further out on the left bank than on the right.
+  const aside = mobile ? 0 : Math.max(0, w / 2 - 896 * s)
   const pan = smooth(unlerp(DAY.rise[1] * 0.4, 2.3, t))
   const center = mobile ? lerp(560, 1108, pan) : lerp(706, 734, pan)
   const up = ease.outCubic(unlerp(DAY.rise[0], DAY.rise[1], t))
@@ -103,7 +108,7 @@ export function lens(t: number, sink = 0) {
       // The tower's hill is the reference: on it the composition is exact.
       const lag = 1 + (depth - 0.16) * (mobile ? 0.5 : 1.6)
       const mid = mobile ? 834 : 720
-      const x = w / 2 - (mid + (center - mid) * lag) * s
+      const x = w / 2 + aside - (mid + (center - mid) * lag) * s
       const y = h - 900 * s + (1 - up) * h * (0.52 + depth * 0.62) + ease.inQuad(sink) * h * (0.62 + depth * 0.7)
       return { x, y }
     },

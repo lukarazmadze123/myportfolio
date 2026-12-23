@@ -395,7 +395,7 @@ export function Prompt({ project }: { project: Project }) {
         </svg>
         <div className={css.card} data-card>
           <picture>
-            <source media="(max-width: 899px)" srcSet="/stills/first-narrow.webp" />
+            <source media="(max-aspect-ratio: 1/1)" srcSet="/stills/first-narrow.webp" />
             <img src="/stills/first-wide.webp" alt="The clean result: the first screen of this website." width={2000} height={1250} loading="lazy" decoding="async" />
           </picture>
         </div>

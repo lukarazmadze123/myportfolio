@@ -4,15 +4,29 @@
   width: 100%;
   height: 100%;
 }
-/* The copy stands in the sky. */
+/* The copy stands in the sky and keeps low, so the link stands beside the role. */
 .copy {
-  top: 12.5svh;
+  top: max(12.5svh, 62px);
   transform: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 32px;
   width: min(56vw, 900px);
 }
-@media (max-width: 899px) {
+.copy > p:first-of-type {
+  flex: 0 0 100%;
+}
+.copy > p:last-of-type {
+  margin-top: 0;
+}
+@media (max-aspect-ratio: 1/1) {
   .copy {
     top: 84px;
+    display: block;
     width: auto;
+  }
+  .copy > p:last-of-type {
+    margin-top: 0.4em;
   }
 }

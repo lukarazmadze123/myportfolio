@@ -122,7 +122,7 @@ export class Weave {
     const go = ease.inQuad(unlerp(0.03, 0.62, t))
     this.alpha.value = 1 - clamp((t - (viewport.mobile ? 0.26 : 0.4)) / 0.16)
     // Their shadows let go of his face long before they pass the camera.
-    this.cast.value = 1 - clamp((t - 0.1) / 0.16)
+    this.cast.value = weave.fit * (1 - clamp((t - 0.1) / 0.16))
     const distance = cameraDistance(headRest(viewport.mobile).h)
     this.plates.forEach((p, i) => {
       const z = p.z + go * distance * (0.57 + i * 0.022)

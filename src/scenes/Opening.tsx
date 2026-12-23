@@ -3,7 +3,7 @@
 import { useLayoutEffect } from 'react'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
-import { headRest, headTrack } from '@/engine/head'
+import { anchorHead, headRest, headTrack } from '@/engine/head'
 import { intro } from '@/engine/intro'
 import { onTick } from '@/engine/loop'
 import { ease } from '@/engine/math'
@@ -59,6 +59,7 @@ function measureLetters(stage: HTMLElement) {
   const origin = stage.getBoundingClientRect()
   const chosen = WOVEN[viewport.mobile ? 'narrow' : 'wide']
   const letters: WovenLetter[] = []
+  const at = { left: 0, right: 0, baseline: 0, floor: stage.parentElement!.querySelector<HTMLElement>('[data-foot]')!.offsetTop }
   for (const line of stage.querySelectorAll<HTMLElement>('[data-line]')) {
     const keep = line.style.transform
     line.style.transform = 'none'
@@ -66,6 +67,10 @@ function measureLetters(stage: HTMLElement) {
     for (const word of line.querySelectorAll<HTMLElement>('[data-word]')) {
       const baseline = word.querySelector('[data-base]')!.getBoundingClientRect().bottom - origin.top
       const depth = chosen[word.dataset.word!] ?? []
+      if (depth.length) {
+        const box = word.getBoundingClientRect()
+        Object.assign(at, { left: box.left - origin.left, right: box.right - origin.left, baseline })
+      }
       word.querySelectorAll<HTMLElement>('[data-char]').forEach((el, i) => {
         const z = depth[i]
         el.toggleAttribute('data-woven', z > 0)
@@ -74,7 +79,8 @@ function measureLetters(stage: HTMLElement) {
     }
     line.style.transform = keep
   }
-  weave.set(letters)
+  weave.set(letters, anchorHead(at))
+  headTrack.setInitial(headRest(viewport.mobile))
 }
 
 export function Opening() {
@@ -122,10 +128,8 @@ export function Opening() {
     const stage = root.querySelector<HTMLElement>('.stage')!
     const headline = root.querySelector<HTMLElement>('h1')!
     const slot = root.querySelector<HTMLElement>('[data-period]')!
-    headTrack.setInitial(headRest(viewport.mobile))
-    headTrack.compile()
-
     const measure = () => measureLetters(stage)
+    measure()
     const unwatch = director.onMeasure(measure)
     void document.fonts.ready.then(measure)
     const untick = onTick('dom', () => headline.classList.toggle(css.lit, weave.drawn && intro.light === 1))

@@ -27,9 +27,10 @@ Thumbs.db
 /test-results/
 /.lighthouse/
 
-# raw model sources (large; see README for where to get them)
-/public/models/source/
+# raw sources: the scan, terrain tiles, map data (large; the README says where they come from)
 /assets-src/
+/public/models/*.stl
+/public/models/*.obj
 
 # Fontshare fonts may be self-hosted but not redistributed; scripts/fetch-fonts.mjs gets them
 /src/fonts/Boska-Variable.woff2

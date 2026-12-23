@@ -186,7 +186,7 @@ canvas {
   margin-top: -100lvh;
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .motion .scene {
     height: calc((1 + var(--len-m, var(--len))) * 100lvh);
     margin-top: calc((1 + var(--lap-m, var(--lap, 0))) * -100lvh);

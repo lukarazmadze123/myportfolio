@@ -16,11 +16,14 @@ export interface WovenLetter {
  */
 export const weave = {
   letters: [] as WovenLetter[],
+  /** How well he stands among them, 0..1. Out of place, their shadows would only be stains on his face. */
+  fit: 1,
   version: 0,
   /** True once WebGL has drawn them, so the HTML copies can step aside. */
   drawn: false,
-  set(letters: WovenLetter[]) {
+  set(letters: WovenLetter[], fit = 1) {
     this.letters = letters
+    this.fit = fit
     this.version++
   },
 }

@@ -1,3 +1,4 @@
+import { clamp } from './math'
 import { Track, type Cue } from './track'
 import { viewport } from './viewport'
 
@@ -46,7 +47,32 @@ const narrow: HeadState = { ...wide, x: 0.6, y: 0.6, h: 0.72, ay: -0.02, cone: 1
 
 export const headTrack = new Track<HeadState>({ ...wide })
 export const head = headTrack.state
+/** Where he stands on the first screen. */
 export const headRest = (mobile: boolean) => (mobile ? narrow : wide)
+
+/** The word that hangs in his hair, and where the text below him begins. In pixels. */
+export interface Anchor {
+  left: number
+  right: number
+  baseline: number
+  floor: number
+}
+
+/**
+ * David belongs to the headline, not to the window: whatever the shape of the screen, the same letters
+ * hang in the same curls. The numbers are head units, taken from the 1440 and 390 pixel compositions.
+ * Returns how well that worked, 0..1.
+ */
+export function anchorHead({ left, right, baseline, floor }: Anchor) {
+  const { w, h, mobile } = viewport
+  const unit = mobile ? clamp(floor - baseline, h * 0.2, h * 0.5) : h * 0.61 * Math.min(1, (w / h / 1.6) ** 1.4)
+  const wish = (mobile ? left + unit * 0.714 : right - unit * 0.147) / w
+  const rest = headRest(mobile)
+  rest.h = (unit * 2) / h
+  rest.x = mobile ? clamp(wish, 0.46, 0.66) : clamp(wish, 0.58, 0.83)
+  rest.y = (baseline + unit * (mobile ? 0.484 : 0.298)) / h
+  return 1 - clamp((Math.abs(rest.x - wish) * w) / unit / 0.3)
+}
 
 export const FOV = 24
 const TAN = Math.tan((FOV * Math.PI) / 360)

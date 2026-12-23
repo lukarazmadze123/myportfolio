@@ -58,7 +58,7 @@
 .map {
   mask-image: linear-gradient(90deg, transparent 33%, #000 46%);
 }
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .map {
     mask-image: linear-gradient(transparent 31%, #000 38%);
   }

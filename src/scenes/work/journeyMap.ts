@@ -69,13 +69,14 @@ function onRoad(distance: number) {
 
 function cameraAt(t: number) {
   const { w, h, mobile } = viewport
-  const f = mobile ? h * 0.92 : Math.max(w * 1.08, h * 1.5)
+  // The mountains are as high as the window allows, a wider one shows more of them.
+  const f = mobile ? h * 0.92 : clamp(w * 1.08, h * 1.5, h * 1.728)
   const end = smooth(unlerp(ARRIVE[3], ARRIVE[5], t))
   const back = lerp(36, 33, end)
   const y = north(t) - back
   // The road stays right of the copy. At the end it moves over, to leave room for Kazbek in the west.
   const shift = ((mobile ? lerp(0, 0.2, end) : lerp(0.17, 0.25, end)) * w * back) / f
-  return { f, y, x: east(t) - shift, z: lerp(8.2, 7.4, end), cx: w / 2, horizon: h * (mobile ? lerp(0.5, 0.56, end) : 0.545) }
+  return { f, y, x: east(t) - shift, z: lerp(8.2, 7.4, end), cx: w / 2, horizon: h * (mobile ? lerp(0.5, 0.56, end) : lerp(0.545, 0.595, end)) }
 }
 type Camera = ReturnType<typeof cameraAt>
 
@@ -128,6 +129,9 @@ export function drawJourney(ctx: CanvasRenderingContext2D, t: number, art: Journ
     return spot.y + (mobile ? 16 : 26) + rough - Math.max(0, Math.abs(x - spot.x) - (mobile ? 34 : 80)) * (0.36 + 0.05 * Math.sin(r * 1.9))
   }
 
+  // The text stands in the sky on the left. The mountains under it keep lower than they are.
+  const relief = (x: number) => (mobile ? 1 : lerp(0.78, 1, smooth(unlerp(w * 0.12, w * 0.5, x))))
+
   // The first two slices lie south of Tbilisi, behind the traveller.
   for (let r = ridges.length - 1; r >= 2; r--) {
     const y = r * strip + strip / 2
@@ -138,15 +142,22 @@ export function drawJourney(ctx: CanvasRenderingContext2D, t: number, art: Journ
     const first = Math.max(0, Math.floor(((-c.cx / k + c.x + half) / step - 1) / stride) * stride)
     const last = Math.min(line.length - 1, Math.ceil((w - c.cx) / k / step + (c.x + half) / step) + stride)
     const px = (i: number) => c.cx + (i * step - half - c.x) * k
-    const py = (z: number) => c.horizon - ((z / 1000) * TALL - c.z) * k
+    const py = (i: number, z = line[i]) => {
+      const up = ((z / 1000) * TALL - c.z) * k
+      return c.horizon - (up > 0 ? up * relief(px(i)) : up)
+    }
     const valley = r < own
-    const crest = (i: number) => (valley ? Math.max(py(line[i]), roof(px(i), r)) : py(line[i]))
+    const crest = (i: number) => (valley ? Math.max(py(i), roof(px(i), r)) : py(i))
     const air = haze(d)
 
+    // Very wide windows look past the measured strip far away. The ground goes on level there.
+    const [west, east] = [Math.min(px(first), -2), Math.max(px(last), w + 2)]
     ctx.beginPath()
-    ctx.moveTo(px(first), h + 2)
+    ctx.moveTo(west, h + 2)
+    ctx.lineTo(west, crest(first))
     for (let i = first; i <= last; i += stride) ctx.lineTo(px(i), crest(i))
-    ctx.lineTo(px(last), h + 2)
+    ctx.lineTo(east, crest(last))
+    ctx.lineTo(east, h + 2)
     ctx.closePath()
     ctx.fillStyle = mix(NEAR, FAR, air)
     ctx.fill()
@@ -155,17 +166,17 @@ export function drawJourney(ctx: CanvasRenderingContext2D, t: number, art: Journ
     let open = false
     for (let i = first; i <= last; i += 1) {
       const edge = SNOW + 240 * Math.sin(i * 1.7 + r) + 170 * Math.sin(i * 3.9 + r * 2.3)
-      if (line[i] > edge && !open && !(valley && roof(px(i), r) > py(line[i]))) {
+      if (line[i] > edge && !open && !(valley && roof(px(i), r) > py(i))) {
         open = true
         ctx.beginPath()
-        ctx.moveTo(px(i - 0.5), py(edge))
+        ctx.moveTo(px(i - 0.5), py(i, edge))
       }
-      if (open) ctx.lineTo(px(i), py(line[i]))
-      if (open && (line[i] <= edge || i === last || (valley && roof(px(i), r) > py(line[i])))) {
+      if (open) ctx.lineTo(px(i), py(i))
+      if (open && (line[i] <= edge || i === last || (valley && roof(px(i), r) > py(i)))) {
         for (let j = i; j > first; j--) {
           const back = SNOW + 240 * Math.sin(j * 1.7 + r) + 170 * Math.sin(j * 3.9 + r * 2.3)
           if (line[j] <= back && j !== i) break
-          ctx.lineTo(px(j), py(Math.min(line[j], back)))
+          ctx.lineTo(px(j), py(j, Math.min(line[j], back)))
         }
         ctx.closePath()
         ctx.fillStyle = mix(SNOW_NEAR, SNOW_FAR, air)
@@ -214,7 +225,7 @@ function drawRoad(ctx: CanvasRenderingContext2D, c: Camera, r: number, upTo: num
 const BEHIND = 7
 
 function drawStops(ctx: CanvasRenderingContext2D, c: Camera, r: number, t: number, art: JourneyArt) {
-  const { w, mobile } = viewport
+  const { w, h, mobile } = viewport
   SCREENS.forEach((stop, index) => {
     const place = places[stop.place]
     if (Math.floor((place.y + BEHIND) / strip) !== r) return
@@ -225,7 +236,7 @@ function drawStops(ctx: CanvasRenderingContext2D, c: Camera, r: number, t: numbe
     const then = cameraAt(on)
     const d = place.y + BEHIND - then.y
     const x = then.x + ((mobile ? stop.narrow : stop.wide) * w - then.cx) * (d / then.f)
-    const size = ((mobile ? 0.54 : 0.27) * w * d) / then.f
+    const size = ((mobile ? 0.54 * w : Math.min(0.27 * w, 0.432 * h)) * d) / then.f
     const foot = see(c, x, place.y + BEHIND, place.z)
     drawScreen(ctx, foot.x, foot.y - 0.07 * size * foot.k, size * foot.k, rise, index, stop.place, art)
   })
@@ -241,7 +252,9 @@ function drawNames(ctx: CanvasRenderingContext2D, c: Camera, t: number, art: Jou
   const { w, h, mobile } = viewport
   const size = mobile ? 18 : clamp(w * 0.0185, 21, 34)
   places.forEach((place, i) => {
-    const shown = ease.outCubic(unlerp(ARRIVE[i] - 0.06, ARRIVE[i] + 0.02, t)) * (i === places.length - 1 ? 1 : 1 - unlerp(ARRIVE[i] + 0.16, ARRIVE[i] + 0.3, t))
+    // Each name is gone before the next one comes.
+    const gone = Math.min(ARRIVE[i] + 0.3, (ARRIVE[i + 1] ?? Infinity) - 0.05)
+    const shown = ease.outCubic(unlerp(ARRIVE[i] - 0.06, ARRIVE[i] + 0.02, t)) * (1 - unlerp(gone - 0.14, gone, t))
     if (shown <= 0) return
     const p = see(c, place.x, place.y, place.z)
     if (p.y > h * 1.1) return

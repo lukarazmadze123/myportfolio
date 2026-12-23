@@ -1,8 +1,12 @@
+/** The story has two compositions. Which one is a matter of shape, not of pixels: a phone on its side gets the wide one. */
+export const TALL = '(max-aspect-ratio: 1/1)'
+
 /** One measured description of the screen, shared by everything that draws. */
 export const viewport = {
   w: 1440,
   /** Height of a pinned stage (100lvh), which does not change when phone toolbars hide. */
   h: 900,
+  /** The tall composition. */
   mobile: false,
   reduced: false,
   touch: false,
@@ -18,7 +22,7 @@ export function measureViewport() {
   }
   viewport.w = document.documentElement.clientWidth
   viewport.h = probe.offsetHeight || window.innerHeight
-  viewport.mobile = viewport.w < 900
+  viewport.mobile = window.matchMedia(TALL).matches
   viewport.touch = window.matchMedia('(hover: none)').matches
   viewport.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   return viewport

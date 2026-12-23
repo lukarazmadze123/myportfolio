@@ -198,6 +198,9 @@
 .footer a {
   text-underline-offset: 0.2em;
 }
+.footer > :first-child {
+  white-space: nowrap;
+}
 
 /* Sent. The orange is a full stop again and the page is black. */
 .contact[data-status='sent'] .inner {
@@ -246,7 +249,7 @@
   color: var(--black);
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .inner {
     display: block;
     padding-top: 92px;

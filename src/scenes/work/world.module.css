@@ -93,7 +93,7 @@
   margin-top: 1.4em;
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .copy {
     top: 84px;
     right: var(--margin);
@@ -117,5 +117,35 @@
   }
   .more {
     margin-top: 0.4em;
+  }
+}
+
+/* A phone on its side: everything closer together, the link beside the role. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .copy {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 24px;
+    width: min(44vw, 420px);
+  }
+  .name {
+    font-size: clamp(42px, 8.4vw, 72px);
+  }
+  .long .name {
+    font-size: 42px;
+  }
+  .summary {
+    flex: 0 0 100%;
+    max-width: none;
+    margin-top: 0.5em;
+    font-size: 17px;
+  }
+  .role {
+    margin-top: 0.4em;
+    font-size: 15px;
+  }
+  .more {
+    margin-top: 0;
   }
 }

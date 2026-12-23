@@ -72,7 +72,7 @@
   white-space: nowrap;
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .headline {
     --size: min(21.9vw, 13.2svh);
     top: 72px;
@@ -91,7 +91,35 @@
   }
   .copy {
     width: auto;
-    font-size: 16px;
+    max-width: 30em;
+    font-size: clamp(16px, 2.1vw, 22px);
     line-height: 1.42;
+  }
+}
+/* Short phones: a smaller sentence, so there is room for his face under it. */
+@media (max-aspect-ratio: 1/1) and (max-height: 700px) {
+  .headline {
+    --size: min(21.9vw, 10.6svh);
+    top: 66px;
+  }
+}
+
+/* A phone on its side: hardly any height, so everything sits closer together. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .headline {
+    --size: min(18.4vw, 21svh);
+    top: 56px;
+  }
+  .foot {
+    bottom: 18px;
+    gap: 28px;
+  }
+  .copy {
+    width: 52vw;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .actions {
+    gap: 20px;
   }
 }

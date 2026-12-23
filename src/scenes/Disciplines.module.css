@@ -58,7 +58,7 @@
   max-width: 24em;
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .text {
     --size: 11.2vw;
     top: auto;

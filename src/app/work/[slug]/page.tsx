@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { site } from '@/config/site'
 import { projectBySlug, projects } from '@/content/projects'
 import { Case } from '@/scenes/case/Case'
 
@@ -9,10 +10,15 @@ export const generateStaticParams = () => projects.map(({ slug }) => ({ slug }))
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = projectBySlug((await params).slug)!
+  const description = `${project.summary} ${project.role} by ${site.name}.`
+  const url = `/work/${project.slug}/`
+  const images = [{ url: `/social/${project.slug}.jpg`, width: 1200, height: 630, alt: `${project.name}, a project by ${site.name}` }]
   return {
     title: project.name,
-    description: `${project.summary} ${project.role}.`,
-    alternates: { canonical: `/work/${project.slug}/` },
+    description,
+    alternates: { canonical: url },
+    openGraph: { type: 'article', siteName: site.name, title: project.name, description, url, images },
+    twitter: { card: 'summary_large_image', title: project.name, description, images },
   }
 }
 

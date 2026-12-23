@@ -111,7 +111,7 @@
   object-fit: cover;
 }
 
-@media (max-width: 899px) {
+@media (max-aspect-ratio: 1/1) {
   .doc {
     left: var(--margin);
     top: 53svh;
@@ -128,5 +128,24 @@
   .graph text {
     text-anchor: end;
     transform: translate(-22px, 0.3em);
+  }
+}
+
+/* A phone on its side */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .word {
+    font-size: 19px;
+  }
+  .doc {
+    top: 34svh;
+  }
+  .row {
+    grid-template-columns: 7em 1fr;
+    gap: 1em;
+    padding-block: 0.55em 0.65em;
+    font-size: 14.5px;
+  }
+  .row dd {
+    line-height: 1.38;
   }
 }
