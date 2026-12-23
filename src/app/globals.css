@@ -143,27 +143,44 @@ canvas {
 }
 .link {
   display: inline-block;
+  position: relative;
   padding-block: 0.6em;
   font-weight: 500;
   font-size: var(--small);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.42em;
-  transition: text-underline-offset 0.25s;
+  text-decoration: none;
 }
-.link:hover {
-  text-underline-offset: 0.26em;
+/* A drawn line instead of an underline, so a scene can draw it. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0.5em;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(var(--line, 1));
+  transform-origin: left;
+  transition: translate 0.25s;
+}
+.link:hover::after {
+  translate: 0 -0.16em;
 }
 
 /* ---------------------------------------------------------------- scenes */
 
-/* Without motion (no JS, or reduced motion) every scene is a composed still in normal flow. */
+/* Without motion (reduced motion, no WebGL, no JavaScript) every scene is a composed still in normal flow. */
 .scene {
   position: relative;
 }
 .stage {
   position: relative;
   min-height: 100svh;
+}
+html:not(.motion) .stage + .stage {
+  margin-top: -100svh;
+}
+/* Drawings need a script. Without one a picture of them stands in, see components/Drawn. */
+html:not(.js) .stage svg,
+html:not(.js) .stage canvas {
+  display: none;
 }
 
 /* With motion each scene is a tall section and its stages stay pinned while it passes.
@@ -184,6 +201,28 @@ canvas {
 }
 .motion .stage + .stage {
   margin-top: -100lvh;
+}
+
+/* A scene that rehearses behind the curtain, see engine/rehearse. Drawn, but too faint for any screen to show. */
+.motion .stage.keyhole {
+  position: fixed;
+  z-index: 1;
+  width: 100vw;
+  opacity: 0.0015;
+}
+.motion .stage.across {
+  clip-path: inset(50% 0 calc(50% - 2px));
+}
+.motion .stage.down {
+  clip-path: inset(0 calc(94% - 2px) 0 6%);
+}
+.motion .stage.keyhole [data-ground],
+.motion .stage.keyhole [data-flood] {
+  visibility: visible;
+  clip-path: circle(60%);
+}
+.motion .stage.keyhole [data-copy] > * {
+  opacity: 1 !important;
 }
 
 @media (max-aspect-ratio: 1/1) {

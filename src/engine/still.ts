@@ -2,11 +2,11 @@ import type { PoseInput } from './dot'
 import { measureViewport } from './viewport'
 
 /**
- * Reduced motion: draws one composed moment of a scene, with the dot at rest in it,
+ * The page stands still: draws one composed moment of a scene, with the dot at rest in it,
  * and again only when the window changes size.
  */
 export function composeStill(el: HTMLElement, draw: () => void, pose?: () => PoseInput) {
-  const stage = el.querySelector<HTMLElement>('.stage')!
+  const stage = el.querySelector<HTMLElement>('[data-ground]') ?? el.querySelector<HTMLElement>('.stage')!
   const mark = document.createElement('div')
   mark.className = 'still-dot'
   mark.setAttribute('aria-hidden', 'true')
@@ -19,6 +19,8 @@ export function composeStill(el: HTMLElement, draw: () => void, pose?: () => Pos
     mark.style.cssText = `left:${x - r}px;top:${y - r}px;width:${r * 2}px;height:${r * 2}px`
   }
   compose()
+  // Text that the picture refers to may still change its type.
+  void document.fonts.ready.then(compose)
   window.addEventListener('resize', compose)
   return () => {
     window.removeEventListener('resize', compose)

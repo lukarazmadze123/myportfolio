@@ -7,6 +7,7 @@ import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { ink } from '@/engine/ink'
 import { onTick } from '@/engine/loop'
+import { rehearse } from '@/engine/rehearse'
 import { composeStill } from '@/engine/still'
 import { useScene, type SceneContext } from '@/engine/useScene'
 import { viewport } from '@/engine/viewport'
@@ -30,6 +31,8 @@ export interface WorldProps {
   moves?: (ctx: Omit<SceneContext, 'tl'>) => DotMove[]
   /** Runs every frame while the scene is on, with its time in screens. */
   frame?: (t: number, el: HTMLElement) => void
+  /** Moments that are hard to draw the first time, see engine/rehearse. */
+  hard?: number[]
   /** Where the dot rests in the still version. */
   still: () => PoseInput
   /** Moves the copy, when the middle of the left side is taken. */
@@ -37,7 +40,7 @@ export interface WorldProps {
   children: ReactNode
 }
 
-export function World({ project, len, lenMobile, rest, timing = WIPE, flood, copy, build, moves, frame, still, place = '', children }: WorldProps) {
+export function World({ project, len, lenMobile, rest, timing = WIPE, flood, copy, build, moves, frame, hard, still, place = '', children }: WorldProps) {
   const id = sceneId(project)
   const ref = useScene({
     id,
@@ -50,6 +53,8 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
       const link = q('[data-copy] a')
       tl.fromTo(lines, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.16, stagger: 0.035, ease: 'power2.out' }, copy[0])
       tl.fromTo(link, { pointerEvents: 'none' }, { pointerEvents: 'auto', duration: 0.001 }, copy[0] + 0.14)
+      // Not before the world is open: a hairline under the edge of the circle stops the picture for a moment.
+      tl.fromTo(link, { '--line': 0 }, { '--line': 1, duration: 0.16, ease: 'power2.inOut' }, copy[0] + 0.13)
       if (copy[1] < len) {
         tl.to(lines, { yPercent: -30, opacity: 0, duration: 0.14, stagger: 0.02, ease: 'power1.in' }, copy[1])
         tl.to(link, { pointerEvents: 'none', duration: 0.001 }, copy[1] + 0.06)
@@ -61,10 +66,11 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
 
   useLayoutEffect(() => {
     const el = ref.current!
-    if (viewport.reduced) return composeStill(el, () => frame?.(rest, el), still)
+    if (viewport.still) return composeStill(el, () => frame?.(rest, el), still)
     const orange = el.querySelector<HTMLElement>('[data-flood]')!
     const ground = el.querySelector<HTMLElement>('[data-ground]')!
     let state = ''
+    const forget = rehearse([el.querySelector<HTMLElement>('.stage')!], (hard ?? [rest]).map((t) => () => frame?.(t, el)))
     const untick = onTick('dom', () => {
       const y = director.y
       // Its stage is somewhere on the screen. Before its time it slides in with the page, unseen.
@@ -85,8 +91,11 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
         frame?.(director.time(id), el)
       }
     })
-    return untick
-  }, [frame, id, len, project, ref, rest, still, timing])
+    return () => {
+      untick()
+      forget()
+    }
+  }, [frame, hard, id, len, project, ref, rest, still, timing])
 
   return (
     <section

@@ -1,12 +1,14 @@
 'use client'
 
 import { useLayoutEffect, useRef } from 'react'
+import { Drawn } from '@/components/Drawn'
 import { projects } from '@/content/projects'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
 import { ink } from '@/engine/ink'
 import { onTick } from '@/engine/loop'
 import { ease, unlerp } from '@/engine/math'
+import { rehearse } from '@/engine/rehearse'
 import { composeStill } from '@/engine/still'
 import { useScene } from '@/engine/useScene'
 import { viewport } from '@/engine/viewport'
@@ -62,7 +64,7 @@ export function About() {
       air.style.backgroundColor = skyColor(t)
       air.style.color = t < DAWN_INK || t > DUSK_INK ? '#efe8dc' : '#060505'
     }
-    if (viewport.reduced) return composeStill(el, () => draw(REST), () => sun(REST))
+    if (viewport.still) return composeStill(el, () => draw(REST), () => sun(REST))
 
     const previous = el.previousElementSibling?.querySelector<HTMLElement>('[data-ground]')
     let last = -1
@@ -82,7 +84,11 @@ export function About() {
       ink.cover(t < DAWN_INK ? before.ink : t < DUSK_INK ? '#060505' : '#efe8dc')
       if (t > DAY.flood[0]) ink.cover('#060505', dot.pose)
     })
-    return untick
+    const forget = rehearse([...el.querySelectorAll<HTMLElement>('.stage')], [() => draw(REST), () => draw(2.4)])
+    return () => {
+      untick()
+      forget()
+    }
   }, [ref])
 
   return (
@@ -95,7 +101,8 @@ export function About() {
     >
       <div className={`stage ${css.sky}`}>
         <div className={css.air} data-air>
-          <div className={css.text}>
+          <Drawn name="about" />
+          <div className={css.text} data-text>
             <h2 className={css.title}>
               <span data-half>Good design </span>
               <span data-half>builds bridges.</span>

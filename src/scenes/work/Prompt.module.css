@@ -68,6 +68,10 @@
 .glue {
   opacity: var(--glue, 1);
 }
+/* Without motion the dot itself is the last full stop. */
+:global(.js:not(.motion)) .row:last-child [data-end] {
+  visibility: hidden;
+}
 
 /* The workflow */
 .graph {

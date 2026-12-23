@@ -8,7 +8,8 @@ export const viewport = {
   h: 900,
   /** The tall composition. */
   mobile: false,
-  reduced: false,
+  /** The page stands still: every scene is a composed picture. The class on <html> says so. */
+  still: false,
   touch: false,
 }
 
@@ -24,6 +25,6 @@ export function measureViewport() {
   viewport.h = probe.offsetHeight || window.innerHeight
   viewport.mobile = window.matchMedia(TALL).matches
   viewport.touch = window.matchMedia('(hover: none)').matches
-  viewport.reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  viewport.still = !document.documentElement.classList.contains('motion')
   return viewport
 }

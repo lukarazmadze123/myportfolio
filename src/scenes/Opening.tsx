@@ -3,6 +3,7 @@
 import { useLayoutEffect } from 'react'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
+import stills from '@/content/stills.json'
 import { anchorHead, headRest, headTrack } from '@/engine/head'
 import { intro } from '@/engine/intro'
 import { onTick } from '@/engine/loop'
@@ -83,6 +84,10 @@ function measureLetters(stage: HTMLElement) {
   headTrack.setInitial(headRest(viewport.mobile))
 }
 
+/** Where the photographs of him belong, in letters of the headline: see scripts/stills.mjs. */
+const place = (side: 'wide' | 'narrow') =>
+  Object.fromEntries(Object.entries(stills.opening[side]).map(([key, value]) => [`--${side}-${key}`, `${value}em`]))
+
 export function Opening() {
   const ref = useScene({
     id: 'opening',
@@ -123,7 +128,7 @@ export function Opening() {
   })
 
   useLayoutEffect(() => {
-    if (viewport.reduced) return
+    if (viewport.still) return
     const root = ref.current!
     const stage = root.querySelector<HTMLElement>('.stage')!
     const headline = root.querySelector<HTMLElement>('h1')!
@@ -159,6 +164,13 @@ export function Opening() {
             <Letters />
           </span>
         </h1>
+        {/* Without motion: David with the letters in his hair, laid exactly over the same letters of the page. */}
+        <div className={`${css.headline} ${css.portrait}`} style={{ ...place('wide'), ...place('narrow') } as React.CSSProperties} aria-hidden="true">
+          <picture>
+            <source media="(max-aspect-ratio: 1/1)" srcSet="/stills/opening-narrow.webp" />
+            <img src="/stills/opening-wide.webp" alt="" loading="lazy" decoding="async" />
+          </picture>
+        </div>
       </div>
       <div className={`stage ${css.front}`}>
         <div className={css.foot} data-foot>

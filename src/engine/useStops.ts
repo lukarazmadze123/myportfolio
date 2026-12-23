@@ -17,7 +17,7 @@ export function useStops(ref: RefObject<HTMLElement | null>, color: string) {
   // Before the paint and in the same step in which the old page goes, or the dot would hang in the air in between.
   useLayoutEffect(() => {
     measureViewport()
-    if (viewport.reduced) return
+    if (viewport.still) return
     const root = ref.current!
     let stops: { x: number; y: number; r: number }[] = []
     let limit = 0

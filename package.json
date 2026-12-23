@@ -8,7 +8,7 @@
     "dev": "next dev",
     "prebuild": "node scripts/fetch-fonts.mjs",
     "build": "next build",
-    "postbuild": "node scripts/todos.mjs",
+    "postbuild": "node scripts/finish-export.mjs && node scripts/todos.mjs",
     "start": "serve out -l 3000",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

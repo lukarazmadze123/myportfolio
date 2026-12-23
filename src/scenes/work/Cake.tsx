@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 import geo from '@/content/geo.json'
+import { Drawn } from '@/components/Drawn'
 import type { Project } from '@/content/projects'
 import streets from '@/content/streets.json'
 import { director } from '@/engine/director'
@@ -14,6 +15,7 @@ import { sceneId, World } from './World'
 import world from './world.module.css'
 
 const LEN = 3.92
+const HARD = [1.5, 2.24, 2.36, 2.7]
 const TIMING: WipeTiming = { flood: [0, 0.5], open: [0.66, 1.06] }
 
 /** Sections of the page, bottom to top, which is also how a cake is built. */
@@ -37,7 +39,7 @@ const HOPS = geo.city.districts.map((_, i) => (i < 8 ? DROP.to + i * 0.066 : 3.0
 
 /* ------------------------------------------------------------------ geometry */
 
-const time = (id: string) => (viewport.reduced ? 1.77 : director.time(id))
+const time = (id: string) => (viewport.still ? 1.77 : director.time(id))
 
 function cakeAt(t: number) {
   const { w, h, mobile } = viewport
@@ -285,6 +287,7 @@ export function Cake({ project }: { project: Project }) {
       copy={[1.02, LEN]}
       moves={dotMoves}
       frame={draw}
+      hard={HARD}
       still={() => cherry(1.77)}
       flood={
         <h2 className={world.selected}>
@@ -292,6 +295,7 @@ export function Cake({ project }: { project: Project }) {
         </h2>
       }
     >
+      <Drawn name={project.slug} />
       <svg className={`${css.svg} ${css.map}`} data-map aria-hidden="true">
         <path data-streets className={css.streets} d={streets.path} />
         <path data-river="11" className={css.bank} pathLength={1} />

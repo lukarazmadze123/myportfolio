@@ -110,7 +110,7 @@ export function Disciplines() {
 
   // The guides hang on the head itself, so they stay true while it moves.
   useLayoutEffect(() => {
-    if (viewport.reduced) return
+    if (viewport.still) return
     const root = ref.current!
     const svg = root.querySelector<SVGSVGElement>('[data-guides]')!
     const circle = root.querySelector<SVGCircleElement>('[data-compass]')!
@@ -161,13 +161,19 @@ export function Disciplines() {
             <line key={id} data-level />
           ))}
         </svg>
+        {/* Without motion: one head in all three states. */}
+        <div className={css.three} aria-hidden="true">
+          <img src="/stills/disciplines.webp" alt="" width={1400} height={1400} loading="lazy" decoding="async" />
+        </div>
         <div className={css.text}>
           <h2 className={css.title}>
             <span className={css.mask}>
               <span data-one>One practice.</span>
             </span>{' '}
             <span className={css.mask}>
-              <span data-three>Three disciplines.</span>
+              <span data-three>
+                Three disciplines<span className={css.end}>.</span>
+              </span>
             </span>
           </h2>
           <ul className={css.list}>

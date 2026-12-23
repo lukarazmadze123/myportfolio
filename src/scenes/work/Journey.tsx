@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { Drawn } from '@/components/Drawn'
 import type { Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove } from '@/engine/dot'
@@ -12,6 +13,7 @@ import { sceneId, World } from './World'
 
 const LEN = 3.58
 const REST = 2.8
+const HARD = [1.2, 2.8]
 
 export function Journey({ project }: { project: Project }) {
   const id = sceneId(project)
@@ -64,9 +66,11 @@ export function Journey({ project }: { project: Project }) {
       copy={[0.66, LEN]}
       moves={moves}
       frame={frame}
+      hard={HARD}
       still={() => ({ ...here(REST), r: 11 })}
       place={css.copy}
     >
+      <Drawn name={project.slug} />
       <canvas ref={canvas} className={css.canvas} aria-hidden="true" />
       <p className="sr-only">
         The route runs from Tbilisi through Mtskheta, Ananuri, Gudauri and Stepantsminda to Gergeti.

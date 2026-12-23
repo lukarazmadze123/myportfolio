@@ -62,7 +62,7 @@ export function Contact() {
   useEffect(() => {
     if (status !== 'sent') return
     thanks.current!.focus({ preventScroll: true })
-    if (viewport.reduced) return
+    if (viewport.still) return
     stage.finale = true
     const slot = thanks.current!.querySelector<HTMLElement>('[data-stop]')!
     const state = { k: 0 }
@@ -145,7 +145,8 @@ export function Contact() {
       <div className={css.inner} inert={status === 'sent'}>
         <h2 className={css.title}>Let’s create something great together.</h2>
 
-        <form className={css.form} onSubmit={submit} noValidate>
+        {/* Without JavaScript the browser hands the fields to the mail app. */}
+        <form className={css.form} action={`mailto:${site.email}`} method="post" encType="text/plain" onSubmit={submit} noValidate>
           <div className={css.pair}>
             <div className={css.field}>
               <label htmlFor="contact-name">Name</label>

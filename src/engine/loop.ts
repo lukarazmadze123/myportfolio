@@ -49,7 +49,7 @@ export function startLoop() {
   ScrollTrigger.config({ ignoreMobileResize: true })
   gsap.ticker.lagSmoothing(0)
 
-  if (!viewport.reduced) {
+  if (!viewport.still) {
     lenis = new Lenis({ lerp: 0.115, wheelMultiplier: 1, autoRaf: false, anchors: false })
     lenis.on('scroll', ScrollTrigger.update)
   }

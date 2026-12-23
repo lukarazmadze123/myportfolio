@@ -42,7 +42,7 @@ export function Arrival() {
       window.removeEventListener('popstate', typed)
       trail.steppedTo = ''
     }
-    if (viewport.reduced) {
+    if (viewport.still) {
       if (within) scene?.el.scrollIntoView()
       return leave
     }

@@ -95,7 +95,10 @@ export default function Canvas() {
       onCreated={({ gl }) => {
         gl.autoClear = false
         gl.setClearColor(0x000000, 0)
-        gl.domElement.addEventListener('webglcontextlost', () => loading.fail())
+        // The system may take the graphics card away for a moment. Only if it keeps it the pictures take over.
+        let lost = 0
+        gl.domElement.addEventListener('webglcontextlost', () => (lost = window.setTimeout(() => loading.fail(), 4000)))
+        gl.domElement.addEventListener('webglcontextrestored', () => window.clearTimeout(lost))
       }}
     >
       <Renderer quality={quality} onReady={ready} />

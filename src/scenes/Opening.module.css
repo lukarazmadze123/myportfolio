@@ -22,6 +22,10 @@
 .line {
   display: block;
 }
+/* Ready to move before the first scroll asks for it. */
+:global(.motion) .line {
+  will-change: transform;
+}
 .word {
   display: inline-block;
 }
@@ -53,6 +57,30 @@
   border-radius: 50%;
 }
 
+/* Without motion the page itself puts the dot in its place. */
+:global(html:not(.motion)) .period {
+  /* In front of the picture, like the dot is in front of his hair. */
+  z-index: 1;
+  background: var(--orange);
+}
+.portrait {
+  display: none;
+  pointer-events: none;
+}
+:global(html:not(.motion)) .portrait {
+  display: block;
+}
+:global(html:not(.motion)) .back {
+  overflow: clip;
+}
+.portrait img {
+  position: absolute;
+  left: var(--wide-left);
+  top: var(--wide-top);
+  width: var(--wide-width);
+  height: var(--wide-height);
+}
+
 .foot {
   position: absolute;
   left: var(--margin);
@@ -81,6 +109,16 @@
   .line[data-line='0'] .word {
     display: block;
     margin-left: 0;
+  }
+  /* He goes into the dark before the text begins. */
+  :global(html:not(.motion)) .back {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 270px), transparent calc(100% - 176px));
+  }
+  .portrait img {
+    left: var(--narrow-left);
+    top: var(--narrow-top);
+    width: var(--narrow-width);
+    height: var(--narrow-height);
   }
   .foot {
     flex-direction: column;

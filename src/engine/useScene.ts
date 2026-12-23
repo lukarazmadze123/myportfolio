@@ -9,7 +9,7 @@ import { director } from './director'
 import { dot, type DotMove } from './dot'
 import { headTrack, type HeadCue } from './head'
 import { remeasure } from './loop'
-import { measureViewport, TALL } from './viewport'
+import { measureViewport, TALL, viewport } from './viewport'
 
 gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, useGSAP)
 
@@ -52,10 +52,10 @@ export function useScene({ id, len, rest, build, moves, head }: SceneOptions) {
 
       const mm = gsap.matchMedia()
       mm.add(
-        { wide: `not all and ${TALL}`, narrow: TALL, still: '(prefers-reduced-motion: reduce)' },
+        { wide: `not all and ${TALL}`, narrow: TALL },
         (context) => {
-          const { narrow, still } = context.conditions as { narrow: boolean; still: boolean }
-          if (still) return
+          if (viewport.still) return
+          const { narrow } = context.conditions as { narrow: boolean }
           const tl = gsap.timeline({
             defaults: { ease: 'none' },
             scrollTrigger: { trigger: el, start: 'top top', end: 'bottom bottom', scrub: true, invalidateOnRefresh: true },

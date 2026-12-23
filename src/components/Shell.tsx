@@ -2,19 +2,42 @@
 
 import dynamic from 'next/dynamic'
 import { usePathname } from 'next/navigation'
-import { useEffect, useLayoutEffect, useRef, useState, ViewTransition } from 'react'
+import { Component, Fragment, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Header } from './Header'
 import { exposeDebug } from '@/engine/debug'
+import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
 import { startFocusGuide } from '@/engine/focus'
 import { intro } from '@/engine/intro'
 import { loading } from '@/engine/loading'
 import { onTick, remeasure, startLoop } from '@/engine/loop'
 import '@/engine/trail'
+import { runRehearsal } from '@/engine/rehearse'
 import { viewport } from '@/engine/viewport'
 
 const Canvas = dynamic(() => import('@/gl/Canvas'), { ssr: false })
+
+/** Asked before three.js is downloaded. */
+function canDraw() {
+  const gl = document.createElement('canvas').getContext('webgl2')
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return !!gl
+}
+
+/** If the 3D breaks, it must not take the page down with it. */
+class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false }
+  static getDerivedStateFromError() {
+    return { broken: true }
+  }
+  componentDidCatch() {
+    loading.fail()
+  }
+  render() {
+    return this.state.broken ? null : this.props.children
+  }
+}
 
 /** Lives above the pages, so the canvas, the scroll and the dot survive route changes. */
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -23,34 +46,53 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [turn, setTurn] = useState({ path, count: 0 })
   if (turn.path !== path) setTurn({ path, count: turn.count + 1 })
   const [canvas, setCanvas] = useState(false)
+  /** The story was stopped because David cannot be drawn on this machine. */
+  const [stopped, setStopped] = useState(false)
+  const here = useRef<string | undefined>(undefined)
   const dotRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const stop = startLoop()
-    const release = viewport.reduced ? undefined : startFocusGuide()
+    const release = viewport.still ? undefined : startFocusGuide()
     exposeDebug()
     remeasure()
+    if (stopped && here.current) document.getElementById(here.current)?.scrollIntoView()
     return () => {
       release?.()
       stop()
     }
-  }, [])
+  }, [stopped])
+
+  // Without him the story would have a hole in the middle. The composed pictures have him, so they take over.
+  useEffect(
+    () =>
+      loading.subscribe(() => {
+        if (!loading.failed || viewport.still) return
+        here.current = director.y > viewport.h * 0.5 ? director.current()?.id : undefined
+        document.documentElement.classList.remove('motion')
+        setCanvas(false)
+        setStopped(true)
+      }),
+    [],
+  )
 
   useEffect(() => {
-    void document.fonts.ready.then(() => {
+    void document.fonts.ready.then(async () => {
       loading.set('fonts', 1)
       ScrollTrigger.refresh()
+      if (!viewport.still && !intro.played) await runRehearsal()
+      loading.set('scenes', 1)
     })
   }, [])
 
   // The case studies live without David, so nobody who lands there has to download him.
   useEffect(() => {
-    if (viewport.reduced || !home) return
+    if (viewport.still || !home) return
     let raf = 0
     // First the page, then the 3D: the headline should never wait for three.js.
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 120))
-    raf = requestAnimationFrame(() => idle(() => setCanvas(true)))
+    raf = requestAnimationFrame(() => idle(() => (canDraw() ? setCanvas(true) : loading.fail())))
     return () => cancelAnimationFrame(raf)
   }, [home])
 
@@ -80,9 +122,13 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <ViewTransition default="none" update="turn">
         <div style={{ width: 1 + (turn.count % 2) }} />
       </ViewTransition>
-      {children}
+      <Fragment key={stopped ? 'still' : 'story'}>{children}</Fragment>
       <div className="canvas" ref={canvasRef} hidden={!home} aria-hidden="true">
-        {canvas && <Canvas />}
+        {canvas && (
+          <Guard>
+            <Canvas />
+          </Guard>
+        )}
       </div>
       <div className="ring" data-ring aria-hidden="true" />
       <div className="dot" ref={dotRef} aria-hidden="true" />

@@ -32,7 +32,7 @@ export function goTo(id: string, event?: MouseEvent) {
   const target = director.scenes.get(scene)!
   event?.preventDefault()
   history.replaceState(history.state, '', id === 'opening' ? location.pathname : `#${id}`)
-  if (viewport.reduced) {
+  if (viewport.still) {
     target.el.scrollIntoView()
     focusScene(target.el)
     return

@@ -12,7 +12,8 @@ import { straight, wire, type Piece, type Point, type Wire } from './wire'
 import { sceneId, World } from './World'
 
 const LEN = 3.7
-const REST = 1.96
+const REST = 1.98
+const HARD = [0.6, 1.4, 2.3, 2.6, 2.76]
 
 /** The way people really write to a model. It asks for this very website. */
 const REQUEST =
@@ -224,7 +225,7 @@ export function Prompt({ project }: { project: Project }) {
         const times = [...row.querySelectorAll<HTMLElement>('[data-slot]')].map((s) => landed.get(s.dataset.slot!)!)
         row.style.setProperty('--rule', String(ease.outCubic(unlerp(RUN[0] - 0.16, RUN[0] + 0.06, t))))
         row.style.setProperty('--name', String(unlerp(Math.min(...times) - 0.08, Math.min(...times), t)))
-        row.style.setProperty('--glue', String(unlerp(Math.max(...times) - 0.02, Math.max(...times) + 0.06, t)))
+        row.style.setProperty('--glue', String(unlerp(Math.max(...times) - 0.07, Math.max(...times) + 0.01, t)))
       })
 
       const card = cardAt(t)
@@ -263,8 +264,9 @@ export function Prompt({ project }: { project: Project }) {
         page.style.width = `${card.width.toFixed(1)}px`
         page.style.height = `${card.height.toFixed(1)}px`
         page.style.transform = `translate(${card.x.toFixed(1)}px, ${card.y.toFixed(1)}px)`
-        const from = viewport.mobile ? '50% 0%' : '0% 50%'
-        page.style.clipPath = card.open >= 1 ? 'none' : `circle(${(card.open * 160).toFixed(1)}% at ${from})`
+        // The sheet comes out of the wire like out of a printer.
+        const rest = `${((1 - card.open) * 100).toFixed(1)}%`
+        page.style.clipPath = card.open >= 1 ? 'none' : viewport.mobile ? `inset(0 0 ${rest})` : `inset(0 ${rest} 0 0)`
       }
     },
     [measure],
@@ -345,9 +347,14 @@ export function Prompt({ project }: { project: Project }) {
       copy={[0.66, 1.92]}
       moves={moves}
       frame={frame}
+      hard={HARD}
       still={() => {
-        const at = reader()
-        return { x: at.x, y: at.y, r: 9 }
+        // The finished prompt ends with the dot.
+        const box = root.current!.getBoundingClientRect()
+        const mark = [...root.current!.querySelectorAll<HTMLElement>('[data-end]')].pop()!
+        const b = mark.getBoundingClientRect()
+        const size = parseFloat(getComputedStyle(mark).fontSize)
+        return { x: b.left - box.left + size * 0.36, y: b.bottom - box.top - size * 0.5, r: size * 0.3 }
       }}
     >
       <div className={css.root} ref={root}>
@@ -372,7 +379,8 @@ export function Prompt({ project }: { project: Project }) {
                     </span>
                   ) : (
                     <span key={i} className={css.glue}>
-                      {piece.to}
+                      {piece.to.replace(/\.$/, '')}
+                      {piece.to.endsWith('.') && <span data-end>.</span>}
                     </span>
                   ),
                 )}
@@ -396,7 +404,7 @@ export function Prompt({ project }: { project: Project }) {
         <div className={css.card} data-card>
           <picture>
             <source media="(max-aspect-ratio: 1/1)" srcSet="/stills/first-narrow.webp" />
-            <img src="/stills/first-wide.webp" alt="The clean result: the first screen of this website." width={2000} height={1250} loading="lazy" decoding="async" />
+            <img src="/stills/first-wide.webp" alt="The clean result: the first screen of this website." width={1600} height={1000} loading="lazy" decoding="async" />
           </picture>
         </div>
       </div>
