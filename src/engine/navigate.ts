@@ -2,14 +2,8 @@ import type { MouseEvent } from 'react'
 import { director } from './director'
 import { dot } from './dot'
 import { jump } from './loop'
+import { resolveScene } from './scenes'
 import { viewport } from './viewport'
-
-/** "work" is a group of scenes: it means the first project. */
-export function resolveScene(id: string) {
-  if (director.has(id)) return id
-  for (const key of director.scenes.keys()) if (key.startsWith(`${id}-`)) return key
-  return null
-}
 
 type TransitionDocument = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } }
 

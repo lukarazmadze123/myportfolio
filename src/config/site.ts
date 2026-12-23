@@ -13,6 +13,9 @@ export const site = {
   web3formsKey: process.env.NEXT_PUBLIC_WEB3FORMS_KEY ?? '',
 } as const
 
+/** What people write about. The first word of the subject line. */
+export const topics = ['A website', 'Visual identity', 'An AI workflow', 'Something else'] as const
+
 export const nav = [
   { label: 'Work', scene: 'work' },
   { label: 'Skills', scene: 'disciplines' },

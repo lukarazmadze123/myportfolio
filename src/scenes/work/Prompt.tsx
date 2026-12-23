@@ -396,7 +396,6 @@ export function Prompt({ project }: { project: Project }) {
         <div className={css.card} data-card>
           <picture>
             <source media="(max-width: 899px)" srcSet="/stills/first-narrow.webp" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/stills/first-wide.webp" alt="The clean result: the first screen of this website." width={2000} height={1250} loading="lazy" decoding="async" />
           </picture>
         </div>

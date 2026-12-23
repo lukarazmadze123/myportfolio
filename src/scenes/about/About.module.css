@@ -1,0 +1,55 @@
+.sky {
+  z-index: var(--z-sky);
+}
+.city {
+  z-index: var(--z-city);
+  pointer-events: none;
+}
+.air {
+  position: absolute;
+  inset: 0;
+  background: var(--ivory);
+  color: var(--black);
+}
+.text {
+  position: absolute;
+  top: calc(64px + 5.4svh);
+  left: var(--margin);
+  right: var(--margin);
+}
+.title {
+  margin-left: -0.03em;
+  font-size: min(9.3vw, 17.4svh);
+  line-height: 0.92;
+  letter-spacing: -0.028em;
+}
+.title span {
+  display: block;
+  white-space: nowrap;
+}
+.copy {
+  margin-top: 1.5em;
+  width: min(33em, 42vw);
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 899px) {
+  .text {
+    top: 82px;
+  }
+  .title {
+    font-size: min(15.6vw, 8.6svh);
+    line-height: 0.93;
+  }
+  .copy {
+    margin-top: 1.1em;
+    width: auto;
+    font-size: 16px;
+    line-height: 1.44;
+  }
+}

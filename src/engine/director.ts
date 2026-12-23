@@ -8,6 +8,8 @@ export interface Scene {
   len: number
   /** The moment, in authored screens, where the scene reads best. Header links land here. */
   rest: number
+  /** Pixels before its start from which the header already counts it as current. */
+  lead: number
   start: number
   end: number
 }
@@ -21,8 +23,8 @@ class Director {
   y = 0
   private listeners = new Set<() => void>()
 
-  register(id: string, el: HTMLElement, len: number, rest: number) {
-    const scene: Scene = { id, el, len, rest, start: 0, end: 1 }
+  register(id: string, el: HTMLElement, len: number, rest: number, lead = 0) {
+    const scene: Scene = { id, el, len, rest, lead, start: 0, end: 1 }
     this.scenes.set(id, scene)
     return () => {
       if (this.scenes.get(id) === scene) this.scenes.delete(id)
@@ -71,7 +73,7 @@ class Director {
   /** The scene whose content currently fills the screen. */
   current() {
     let hit: Scene | null = null
-    for (const s of this.scenes.values()) if (this.y >= s.start - 1 && (!hit || s.start >= hit.start)) hit = s
+    for (const s of this.scenes.values()) if (this.y >= s.start - s.lead - 1 && (!hit || s.start >= hit.start)) hit = s
     return hit
   }
 }

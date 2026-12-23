@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Canvas as Fiber, useFrame, useThree } from '@react-three/fiber'
 import { portrait } from '@/engine/debug'
 import { head as state } from '@/engine/head'
-import { stage } from '@/engine/stage'
+import { headIsOn } from '@/engine/stage'
 import { loading } from '@/engine/loading'
 import { onTick } from '@/engine/loop'
 import { viewport } from '@/engine/viewport'
@@ -57,7 +57,7 @@ function Renderer({ quality }: { quality: Quality }) {
 
   useFrame(({ clock }) => {
     if (!head.current) return
-    if (stage.show === 'head' && head.current.visible) {
+    if (headIsOn() && head.current.visible) {
       head.current.render(gl, clock.elapsedTime)
       blank.current = false
       return
