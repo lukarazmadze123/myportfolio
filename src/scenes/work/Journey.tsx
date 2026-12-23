@@ -13,7 +13,7 @@ import { sceneId, World } from './World'
 
 const LEN = 3.58
 const REST = 2.8
-const HARD = [1.2, 2.8]
+const HARD = [0.6, 1.18, 1.22, 1.27, 1.35, 1.5, 1.6, 1.9, 2.8]
 
 export function Journey({ project }: { project: Project }) {
   const id = sceneId(project)

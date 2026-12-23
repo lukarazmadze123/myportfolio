@@ -203,25 +203,29 @@ html:not(.js) .stage canvas {
   margin-top: -100lvh;
 }
 
-/* A scene that rehearses behind the curtain, see engine/rehearse. Drawn, but too faint for any screen to show. */
-.motion .stage.keyhole {
+/* A scene that rehearses, see engine/rehearse. The sheet in front of it is not quite black,
+   or the browser would notice that nobody can see the scene and not draw it. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: rgb(6 5 5 / 0.998);
+}
+.motion .stage.rehearsing {
   position: fixed;
   z-index: 1;
   width: 100vw;
-  opacity: 0.0015;
+  pointer-events: none !important;
 }
-.motion .stage.across {
-  clip-path: inset(50% 0 calc(50% - 2px));
+.motion .stage.rehearsing [data-ground] {
+  clip-path: none;
 }
-.motion .stage.down {
-  clip-path: inset(0 calc(94% - 2px) 0 6%);
-}
-.motion .stage.keyhole [data-ground],
-.motion .stage.keyhole [data-flood] {
+.motion .stage.opening [data-ground],
+.motion .stage.opening [data-flood] {
   visibility: visible;
   clip-path: circle(60%);
 }
-.motion .stage.keyhole [data-copy] > * {
+.motion .stage.rehearsing [data-copy] > * {
   opacity: 1 !important;
 }
 

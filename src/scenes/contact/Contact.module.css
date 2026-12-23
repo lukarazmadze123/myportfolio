@@ -123,16 +123,25 @@
 }
 .topics input {
   appearance: none;
+  display: grid;
+  place-content: center;
   width: 18px;
   height: 18px;
   border: 1px solid var(--black);
   border-radius: 50%;
-  background: radial-gradient(circle closest-side, var(--black) 0 98%, transparent) center / 0 0 no-repeat;
-  transition: background-size 0.22s cubic-bezier(0.3, 1.5, 0.6, 1);
   cursor: pointer;
 }
-.topics input:checked {
-  background-size: 10px 10px;
+.topics input::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--black);
+  transform: scale(0);
+  transition: transform 0.22s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+.topics input:checked::before {
+  transform: none;
 }
 
 .trap {

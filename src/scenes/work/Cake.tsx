@@ -15,7 +15,7 @@ import { sceneId, World } from './World'
 import world from './world.module.css'
 
 const LEN = 3.92
-const HARD = [1.5, 2.24, 2.36, 2.7]
+const HARD = [0.95, 1.5, 2.26, 2.36, 2.7]
 const TIMING: WipeTiming = { flood: [0, 0.5], open: [0.66, 1.06] }
 
 /** Sections of the page, bottom to top, which is also how a cake is built. */
@@ -151,7 +151,7 @@ function draw(t: number, el: HTMLElement) {
 
   const map = el.querySelector<SVGSVGElement>('[data-map]')!
   const open = unlerp(RIVER[0], RIVER[1], t)
-  map.style.display = open > 0 ? 'block' : 'none'
+  map.style.display = el.querySelector<HTMLElement>('[data-veil]')!.style.display = open > 0 ? 'block' : 'none'
   if (open <= 0) return
   const m = mapAt(t)
   let d = ''
@@ -296,7 +296,7 @@ export function Cake({ project }: { project: Project }) {
       }
     >
       <Drawn name={project.slug} />
-      <svg className={`${css.svg} ${css.map}`} data-map aria-hidden="true">
+      <svg className={css.svg} data-map aria-hidden="true">
         <path data-streets className={css.streets} d={streets.path} />
         <path data-river="11" className={css.bank} pathLength={1} />
         <path data-river="9" className={css.water} pathLength={1} />
@@ -312,6 +312,7 @@ export function Cake({ project }: { project: Project }) {
           Tbilisi
         </text>
       </svg>
+      <div className={css.veil} data-veil aria-hidden="true" />
       <p className="sr-only">Branches in {districts.map((d) => d.name).join(', ')}.</p>
 
       <svg className={css.svg} data-cake aria-hidden="true">

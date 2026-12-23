@@ -54,13 +54,17 @@
   stroke-linejoin: round;
 }
 
-/* Map. It thins out where the copy stands. */
-.map {
-  mask-image: linear-gradient(90deg, transparent 33%, #000 46%);
+/* The map thins out where the copy stands: the colour of the paper lies over it. A mask would stop the picture
+   for a moment when it is first drawn. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, var(--paper) 33%, transparent 46%);
+  pointer-events: none;
 }
 @media (max-aspect-ratio: 1/1) {
-  .map {
-    mask-image: linear-gradient(transparent 31%, #000 38%);
+  .veil {
+    background: linear-gradient(var(--paper) 31%, transparent 38%);
   }
 }
 .streets {

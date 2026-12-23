@@ -84,7 +84,7 @@ export function About() {
       ink.cover(t < DAWN_INK ? before.ink : t < DUSK_INK ? '#060505' : '#efe8dc')
       if (t > DAY.flood[0]) ink.cover('#060505', dot.pose)
     })
-    const forget = rehearse([...el.querySelectorAll<HTMLElement>('.stage')], [() => draw(REST), () => draw(2.4)])
+    const forget = rehearse([...el.querySelectorAll<HTMLElement>('.stage')], [{ play: () => draw(REST) }, { play: () => draw(2.4) }])
     return () => {
       untick()
       forget()

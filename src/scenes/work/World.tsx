@@ -73,7 +73,7 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
     const orange = el.querySelector<HTMLElement>('[data-flood]')!
     const ground = el.querySelector<HTMLElement>('[data-ground]')!
     let state = ''
-    const forget = rehearse([el.querySelector<HTMLElement>('.stage')!], (hard ?? [rest]).map((t) => () => frame?.(t, el)))
+    const forget = rehearse([el.querySelector<HTMLElement>('.stage')!], (hard ?? [0.6, rest]).map((t) => ({ play: () => frame?.(t, el), opening: t < timing.open[1] })))
     const untick = onTick('dom', () => {
       const y = director.y
       // Its stage is somewhere on the screen. Before its time it slides in with the page, unseen.
