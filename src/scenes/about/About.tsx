@@ -114,7 +114,7 @@ export function About() {
           </div>
         </div>
       </div>
-      <div className={`stage ${css.city}`} aria-hidden="true">
+      <div className={`stage ${css.city}`} data-town aria-hidden="true">
         <canvas className={css.canvas} ref={canvas} />
       </div>
     </section>

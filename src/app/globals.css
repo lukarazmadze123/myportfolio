@@ -326,16 +326,16 @@ html:not(.motion) .stop {
 }
 
 /* The dot is above everything that changes. Between pages it flies by itself (dot.glide),
-   a jump inside the page is a single step for the page, so there the browser moves it. */
+   a jump inside the page is a single step for the page, so there the browser moves it.
+   Its frame is painted instead of the photograph in it, which would blur on the way to another size. */
 ::view-transition-group(dot) {
   z-index: 2;
-}
-::view-transition-old(dot) {
-  display: none;
-}
-::view-transition-new(dot),
-::view-transition-group(dot) {
   animation: none;
+  border-radius: 50%;
+  background: var(--orange);
+}
+::view-transition-image-pair(dot) {
+  display: none;
 }
 .jumping::view-transition-group(dot) {
   animation: revert;
@@ -346,6 +346,60 @@ html:not(.motion) .stop {
 /* On the way to a scene that stands on the orange, the circle that opens is the dot. */
 .flooded .dot {
   view-transition-name: none;
+}
+/* On the way back the ground shrinks to a dot again. What was written on it goes first. */
+.grounded [data-floor] {
+  view-transition-name: floor;
+}
+/* Where the dot rests behind David or the town, they stand in front of it from the start. */
+.tucked .canvas {
+  view-transition-name: david;
+}
+.sunlit [data-town] {
+  view-transition-name: town;
+}
+::view-transition-group(floor),
+::view-transition-group(david),
+::view-transition-group(town) {
+  z-index: 3;
+  animation: none;
+}
+::view-transition-old(floor) {
+  animation: leave 0.25s linear both;
+}
+::view-transition-new(david),
+::view-transition-new(town) {
+  animation: open 0.85s cubic-bezier(0.65, 0, 0.2, 1) both, arrive 0.3s linear both;
+}
+/* Between pages the dot has a long way to go. It flies above everything and slips behind them when it is there. */
+:not(.jumping)::view-transition-group(david),
+:not(.jumping)::view-transition-group(town) {
+  animation: overtake 0.85s step-end both;
+}
+@keyframes overtake {
+  from {
+    z-index: 1;
+  }
+  62% {
+    z-index: 3;
+  }
+  to {
+    z-index: 3;
+  }
+}
+/* His neck ends in the dark, but the ground may still be orange, and on phones there is text below it. */
+::view-transition-new(david) {
+  mask: linear-gradient(#000 74%, transparent 98%);
+}
+@media (max-aspect-ratio: 1/1) {
+  ::view-transition-new(david) {
+    mask: linear-gradient(#000 56%, transparent 71%);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
 }
 
 /* The name of a project travels from its world to its case study. It is the same type in another size,
@@ -367,6 +421,23 @@ html:not(.motion) .stop {
   display: block;
   animation: leave 0.25s linear both;
   mix-blend-mode: normal;
+}
+/* On the way to the case study the name comes through the lines below it, so they make way.
+   Not in the CSS module of the world: it would rename the names. */
+[data-leaving] [data-copy] > p {
+  view-transition-class: aside;
+}
+[data-leaving] [data-copy] > p:nth-child(2) {
+  view-transition-name: line-2;
+}
+[data-leaving] [data-copy] > p:nth-child(3) {
+  view-transition-name: line-3;
+}
+[data-leaving] [data-copy] > p:nth-child(4) {
+  view-transition-name: line-4;
+}
+::view-transition-old(.aside) {
+  animation: leave 0.16s linear both;
 }
 @keyframes leave {
   to {

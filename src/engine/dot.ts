@@ -136,8 +136,12 @@ class Dot {
       }
       if (!from) return { ...track, y: lerp(-track.r * 2, track.y, eases.outBounce(t)) }
       // Unless it is going to be the ground everything stands on.
-      const over = t < 0.8 && track.r < viewport.h * 0.3
-      return { ...blend(from, track, t, { ease: eases.inOutCubic, arc: 0.12 }), over }
+      const over = t < 0.62 && track.r < viewport.h * 0.3
+      if (track.front) return { ...blend(from, track, t, { ease: eases.inOutCubic, arc: 0.12 }), over }
+      // Its place is behind David. It gets there as a dot, slips behind him and only then grows.
+      const ease = (k: number) => eases.inOutCubic(clamp(k / 0.7))
+      const easeR = (k: number) => eases.inOutCubic(unlerp(0.5, 1, k))
+      return { ...blend(from, track, t, { ease, easeR, arc: 0.12 }), over }
     }
     this.override = fly
   }

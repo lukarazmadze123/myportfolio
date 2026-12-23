@@ -18,7 +18,8 @@ export function Header() {
     const header = ref.current!
     const items = [...header.querySelectorAll<HTMLElement>('[data-nav]')]
     const [name, list] = [header.querySelector<HTMLElement>('[data-name]')!, header.querySelector<HTMLElement>('nav')!]
-    const shown = { name: '', nav: '' }
+    // Unknown at first: after a change of page the colours of the last one are still on.
+    const shown: { name?: string; nav?: string } = {}
     let active: string | undefined
     return onTick('header', () => {
       if (shown.name !== ink.name) name.style.color = shown.name = ink.name

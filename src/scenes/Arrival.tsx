@@ -5,7 +5,7 @@ import { director } from '@/engine/director'
 import { dot, type Pose } from '@/engine/dot'
 import { intro, playIntro, skipIntro } from '@/engine/intro'
 import { jump, remeasure } from '@/engine/loop'
-import { aim, goTo, merge } from '@/engine/navigate'
+import { aim, cast, goTo } from '@/engine/navigate'
 import { resolveScene } from '@/engine/scenes'
 import { entryKey, places, trail } from '@/engine/trail'
 import { viewport } from '@/engine/viewport'
@@ -54,14 +54,15 @@ export function Arrival() {
     const left = again ? places.get(key) : undefined
     const y = scene ? director.at(scene.id, scene.rest) : top ? 0 : left
     let stop: (() => void) | undefined
-    let merged = 0
+    let released = 0
     if (intro.played || (y ?? window.scrollY) > viewport.h * 0.2) {
       if (!intro.played) skipIntro()
       if (y !== undefined) jump(y)
-      if (within && scene && dot.floods && 'startViewTransition' in document) {
-        merge(true)
-        merged = window.setTimeout(merge, 1200, false)
-      } else if (within) dot.glide(0.85, from)
+      if (within && 'startViewTransition' in document) {
+        cast(true)
+        released = window.setTimeout(cast, 1200, false)
+      }
+      if (within && !document.documentElement.classList.contains('flooded')) dot.glide(0.85, from)
     } else {
       if (y !== undefined) jump(y)
       stop = playIntro(document.querySelector<HTMLElement>('#opening h1')!, document.querySelector<HTMLElement>('[data-ring]')!)
@@ -71,10 +72,8 @@ export function Arrival() {
     return () => {
       leave()
       cancelAnimationFrame(settle)
-      if (merged) {
-        clearTimeout(merged)
-        merge(false)
-      }
+      clearTimeout(released)
+      cast(false)
       places.set(key, director.y)
       stop?.()
     }

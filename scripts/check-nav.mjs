@@ -109,6 +109,17 @@ await settle()
 s = await state()
 expect('the header leads from there to a scene', s.scene === 'contact' && Math.abs(s.time) < 0.05, JSON.stringify(s))
 
+// From a light page to a black one: the header has to change its colour with it.
+await open('/work/tortini/')
+await page.waitForTimeout(1700)
+await page.getByRole('navigation').getByRole('link', { name: 'Skills' }).click()
+await page.waitForSelector('[data-scene=opening]')
+await settle()
+const light = await page.evaluate(() =>
+  ['[data-name]', 'header nav'].map((s) => getComputedStyle(document.querySelector(s)).color.match(/\d+/g).slice(0, 3).reduce((a, b) => a + +b, 0) / 3),
+)
+expect('and is readable there', light.every((l) => l > 180), light.map(Math.round).join(' and '))
+
 // The address says #work, but by now the visitor is two projects further.
 await page.getByRole('navigation').getByRole('link', { name: 'Work' }).click()
 await page.waitForTimeout(1100)

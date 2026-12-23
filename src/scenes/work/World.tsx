@@ -117,7 +117,12 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
             <p className={css.summary}>{project.summary}</p>
             <p className={css.role}>{project.role}</p>
             <p className={css.more}>
-              <Link className="link" href={`/work/${project.slug}`} aria-label={`Read the ${project.name} case study`}>
+              <Link
+                className="link"
+                href={`/work/${project.slug}`}
+                aria-label={`Read the ${project.name} case study`}
+                onNavigate={() => (ref.current!.dataset.leaving = '')}
+              >
                 Read the case study
               </Link>
             </p>

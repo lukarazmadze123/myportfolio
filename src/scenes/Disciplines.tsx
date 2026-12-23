@@ -162,9 +162,9 @@ export function Disciplines() {
           ))}
         </svg>
         {/* Without motion: one head in all three states. */}
-        <div className={css.three} aria-hidden="true">
+        <picture className={css.three}>
           <img src="/stills/disciplines.webp" alt="" width={1400} height={1400} loading="lazy" decoding="async" />
-        </div>
+        </picture>
         <div className={css.text}>
           <h2 className={css.title}>
             <span className={css.mask}>

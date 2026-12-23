@@ -142,7 +142,7 @@ export function Contact() {
 
   return (
     <section className={css.contact} id="contact" data-scene="contact" ref={ref} data-status={status}>
-      <div className={css.inner} inert={status === 'sent'}>
+      <div className={css.inner} data-floor inert={status === 'sent'}>
         <h2 className={css.title}>Let’s create something great together.</h2>
 
         {/* Without JavaScript the browser hands the fields to the mail app. */}

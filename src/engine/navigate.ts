@@ -3,6 +3,7 @@ import { director } from './director'
 import { dot, type Pose } from './dot'
 import { jump } from './loop'
 import { resolveScene } from './scenes'
+import { headIsOn } from './stage'
 import { viewport } from './viewport'
 
 type TransitionDocument = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } }
@@ -19,8 +20,15 @@ export function aim({ x, y, r }: Pose = dot.pose) {
   style.setProperty('--jump-r', `${far}px`)
 }
 
-/** Where the dot becomes the ground of the next scene, both open as one, or it would cover the text on it. */
-export const merge = (on: boolean) => document.documentElement.classList.toggle('flooded', on)
+/** How the next scene arrives depends on what the dot is in it. For the classes see "jumps" in globals.css. */
+export function cast(on: boolean) {
+  const { classList } = document.documentElement
+  // The ground: both open as one, or it would cover the text on it.
+  classList.toggle('flooded', on && dot.floods)
+  // The disc behind David, the sun behind the town.
+  classList.toggle('tucked', on && !dot.pose.front && headIsOn())
+  classList.toggle('sunlit', on && director.current()?.id === 'about')
+}
 
 /**
  * Jumps straight to a scene. The new scene opens as a circle from wherever the dot is,
@@ -48,17 +56,19 @@ export function goTo(id: string, event?: MouseEvent) {
   const root = document.documentElement
   aim()
   root.classList.add('jumping')
+  root.classList.toggle('grounded', dot.floods)
   busy = true
   void doc
     .startViewTransition(() => {
+      root.classList.remove('grounded')
       go()
-      merge(dot.floods)
+      cast(true)
     })
     .finished.catch(() => undefined)
     .finally(() => {
       busy = false
       root.classList.remove('jumping')
-      merge(false)
+      cast(false)
     })
   focusScene(target.el)
 }
