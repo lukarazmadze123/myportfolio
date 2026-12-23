@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import type { Metadata } from 'next'
 import { site } from '@/config/site'
 import { projectBySlug, projects } from '@/content/projects'
@@ -12,7 +13,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = projectBySlug((await params).slug)!
   const description = `${project.summary} ${project.role} by ${site.name}.`
   const url = `/work/${project.slug}/`
-  const images = [{ url: `/social/${project.slug}.jpg`, width: 1200, height: 630, alt: `${project.name}, a project by ${site.name}` }]
+  // A new project borrows the picture of the first page until `npm run stills -- social` has taken its own.
+  const own = existsSync(`public/social/${project.slug}.jpg`)
+  const images = [{ url: `/social/${own ? project.slug : 'home'}.jpg`, width: 1200, height: 630, alt: own ? `${project.name}, a project by ${site.name}` : site.name }]
   return {
     title: project.name,
     description,

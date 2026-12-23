@@ -26,6 +26,7 @@ try {
     for (const part of [project.url, ...problem, ...work, ...result]) if (isTodo(part)) open.push(part.todo)
     const missing = project.screens.filter((s) => !s.src || !existsSync(path.join('public/projects', project.slug, s.src))).map((s) => s.title)
     if (missing.length) open.push(`${project.name}: screenshots for ${missing.join(', ')} (public/projects/${project.slug}/)`)
+    if (!existsSync(`public/social/${project.slug}.jpg`)) open.push(`${project.name}: a picture for link previews (npm run stills -- social)`)
   }
 } catch (error) {
   console.log(`Could not read the content files (${error.code ?? error.message}). Node 22.18 or newer can.`)

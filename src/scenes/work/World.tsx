@@ -51,7 +51,10 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
       const lines = all('[data-copy] > *')
       // Faded text keeps its place for keyboards and screen readers, only the pointer has to miss it.
       const link = q('[data-copy] a')
-      tl.fromTo(lines, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.16, stagger: 0.035, ease: 'power2.out' }, copy[0])
+      // One tween for each line: with `stagger` all but the first forget their start when the page is measured again.
+      lines.forEach((line, i) =>
+        tl.fromTo(line, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.16, ease: 'power2.out' }, copy[0] + i * 0.035),
+      )
       tl.fromTo(link, { pointerEvents: 'none' }, { pointerEvents: 'auto', duration: 0.001 }, copy[0] + 0.14)
       // Not before the world is open: a hairline under the edge of the circle stops the picture for a moment.
       tl.fromTo(link, { '--line': 0 }, { '--line': 1, duration: 0.16, ease: 'power2.inOut' }, copy[0] + 0.13)
