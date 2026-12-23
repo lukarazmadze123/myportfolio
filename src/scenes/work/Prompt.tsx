@@ -6,6 +6,7 @@ import type { Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { clamp, ease, lerp, unlerp } from '@/engine/math'
+import { loadPicture } from '@/engine/picture'
 import { viewport } from '@/engine/viewport'
 import css from './Prompt.module.css'
 import { straight, wire, type Piece, type Point, type Wire } from './wire'
@@ -118,13 +119,26 @@ function cardAt(t: number) {
   const p = photo()
   const aspect = p.h / p.w
   const grow = ease.inOutCubic(unlerp(RESULT[0] + 0.06, RESULT[1], t))
-  const width = lerp(w * (mobile ? 0.16 : 0.09), mobile ? Math.min(w * 0.76, (h * 0.68) / aspect) : Math.min(w * 0.74, (h * 0.77) / aspect), grow)
+  const full = mobile ? Math.min(w * 0.76, (h * 0.68) / aspect) : Math.min(w * 0.74, (h * 0.77) / aspect)
+  const width = lerp(w * (mobile ? 0.16 : 0.09), full, grow)
   const height = width * aspect
   const { result } = nodes()
   // Grows out of the last wire, and never past the edge.
   const x = Math.min(lerp(result[0] + (mobile ? 0 : width / 2), w / 2, grow), w * 0.973 - width / 2)
   const y = Math.min(lerp(result[1] + (mobile ? height / 2 : 0), h * (mobile ? 0.53 : 0.535), grow), h * 0.975 - height / 2)
-  return { x: x - width / 2, y: y - height / 2, width, height, open: ease.inOutCubic(unlerp(RESULT[0], RESULT[0] + 0.12, t)), grow }
+  return { x: x - width / 2, y: y - height / 2, width, full, aspect, open: ease.inOutCubic(unlerp(RESULT[0], RESULT[0] + 0.12, t)), grow }
+}
+/** Draws the page in its final size, long before it is needed: the first frame that shows a new picture always comes late. */
+function print(canvas: HTMLCanvasElement, image: HTMLImageElement) {
+  const { full, aspect } = cardAt(RESULT[1])
+  const ratio = Math.min(window.devicePixelRatio || 1, viewport.mobile ? 2 : 1.5)
+  canvas.width = Math.round(full * ratio)
+  canvas.height = Math.round(full * aspect * ratio)
+  const ctx = canvas.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(image, 0, 0, canvas.width, canvas.height)
+  // Asking for a pixel makes the browser draw now and not when it shows.
+  ctx.getImageData(0, 0, 1, 1)
 }
 /** Where the period belongs in the picture. It was left out of it on purpose. */
 function period(t: number): PoseInput {
@@ -262,9 +276,10 @@ export function Prompt({ project }: { project: Project }) {
       const page = el.querySelector<HTMLElement>('[data-card]')!
       page.style.visibility = card.open > 0 ? 'visible' : 'hidden'
       if (card.open > 0) {
-        page.style.width = `${card.width.toFixed(1)}px`
-        page.style.height = `${card.height.toFixed(1)}px`
-        page.style.transform = `translate(${card.x.toFixed(1)}px, ${card.y.toFixed(1)}px)`
+        // Always as large as in the end: scaling is cheap, drawing the picture again for every size is not.
+        page.style.width = `${card.full.toFixed(1)}px`
+        page.style.height = `${(card.full * card.aspect).toFixed(1)}px`
+        page.style.transform = `translate(${card.x.toFixed(1)}px, ${card.y.toFixed(1)}px) scale(${(card.width / card.full).toFixed(4)})`
         // The sheet comes out of the wire like out of a printer.
         const rest = `${((1 - card.open) * 100).toFixed(1)}%`
         page.style.clipPath = card.open >= 1 ? 'none' : viewport.mobile ? `inset(0 0 ${rest})` : `inset(0 ${rest} 0 0)`
@@ -279,6 +294,27 @@ export function Prompt({ project }: { project: Project }) {
     }
     void document.fonts.ready.then(again)
     return director.onMeasure(again)
+  }, [])
+
+  // The tall and the wide composition have their own picture.
+  useLayoutEffect(() => {
+    if (viewport.still) return
+    const canvas = root.current!.querySelector<HTMLCanvasElement>('[data-card] canvas')!
+    let side = ''
+    let forget = () => {}
+    const choose = () => {
+      const now = viewport.mobile ? 'narrow' : 'wide'
+      if (now === side) return
+      side = now
+      forget()
+      forget = loadPicture(`/stills/first-${side}.webp`, (image) => print(canvas, image))
+    }
+    choose()
+    const unwatch = director.onMeasure(choose)
+    return () => {
+      unwatch()
+      forget()
+    }
   }, [])
 
   const moves = useMemo(
@@ -405,10 +441,7 @@ export function Prompt({ project }: { project: Project }) {
           </g>
         </svg>
         <div className={css.card} data-card>
-          <picture>
-            <source media="(max-aspect-ratio: 1/1)" srcSet="/stills/first-narrow.webp" />
-            <img src="/stills/first-wide.webp" alt="The clean result: the first screen of this website." width={1600} height={1000} loading="lazy" decoding="async" />
-          </picture>
+          <canvas role="img" aria-label="The clean result: the first screen of this website." />
         </div>
       </div>
     </World>

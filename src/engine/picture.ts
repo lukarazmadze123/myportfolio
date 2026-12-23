@@ -3,8 +3,17 @@ import { composeAgain } from './still'
 
 const idle = (fn: () => void) => (window.requestIdleCallback ? window.requestIdleCallback(fn) : window.setTimeout(fn, 200))
 
-/** A screenshot that a scene draws by itself. It waits until the first screen has everything it needs. */
+/** Pictures that have arrived. On the way back from a case study they have to be there at once. */
+const here = new Map<string, HTMLImageElement>()
+
+/** A picture that a scene draws by itself. It waits until the first screen has everything it needs. */
 export function loadPicture(src: string, use: (image: HTMLImageElement) => void) {
+  const known = here.get(src)
+  if (known) {
+    use(known)
+    composeAgain()
+    return () => {}
+  }
   let wanted = true
   const start = () => {
     if (!wanted || !loading.done) return
@@ -15,6 +24,7 @@ export function loadPicture(src: string, use: (image: HTMLImageElement) => void)
     image.decode().then(
       () =>
         idle(() => {
+          here.set(src, image)
           if (!wanted) return
           use(image)
           composeAgain()
