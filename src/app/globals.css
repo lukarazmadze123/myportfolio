@@ -212,9 +212,7 @@ html:not(.js) .stage canvas {
   background: rgb(6 5 5 / 0.998);
 }
 .motion .stage.rehearsing {
-  position: fixed;
   z-index: 1;
-  width: 100vw;
   pointer-events: none !important;
 }
 .motion .stage.rehearsing [data-ground] {
@@ -225,8 +223,9 @@ html:not(.js) .stage canvas {
   visibility: visible;
   clip-path: circle(60%);
 }
-.motion .stage.rehearsing [data-copy] > * {
-  opacity: 1 !important;
+/* Its headline would count as the largest thing on the first screen, and as a late one. */
+.motion .stage.opening [data-flood] > * {
+  opacity: 0;
 }
 
 @media (max-aspect-ratio: 1/1) {

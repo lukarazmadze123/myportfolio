@@ -43,7 +43,6 @@ uniform float uRim;
 uniform float uBreak;
 uniform float uFill;
 uniform float uExposure;
-uniform int uTaps;
 in vec3 vWorld;
 in vec3 vNormal;
 in vec3 vSmooth;
@@ -54,16 +53,15 @@ in vec2 vFront;
 in vec3 vVein;
 out vec4 outColor;
 
+/* Written out instead of a loop, because Direct3D warns about comparing depths in one. */
+#define TAP(i) { float r = sqrt((float(i) + .5) / 8.) * 2.6, a = float(i) * 2.39996 + spin; sum += textureLod(uShadow, vec3(c.xy + vec2(cos(a), sin(a)) * r * uShadowTexel, c.z - .0009), 0.); }
+
 float shade(vec3 c) {
   if (c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1.) return 1.;
   float spin = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   float sum = 0.;
-  for (int i = 0; i < uTaps; i++) {
-    float r = sqrt((float(i) + .5) / float(uTaps)) * 2.6;
-    float a = float(i) * 2.39996 + spin;
-    sum += textureLod(uShadow, vec3(c.xy + vec2(cos(a), sin(a)) * r * uShadowTexel, c.z - .0009), 0.);
-  }
-  return sum / float(uTaps);
+  TAP(0) TAP(1) TAP(2) TAP(3) TAP(4) TAP(5) TAP(6) TAP(7)
+  return sum / 8.;
 }
 
 float vein(float field, float width) {

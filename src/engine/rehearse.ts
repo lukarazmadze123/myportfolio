@@ -30,14 +30,21 @@ export async function runRehearsal() {
   sheet.className = 'sheet'
   document.body.append(sheet)
   for (const { stages, moments } of [...parts]) {
-    for (const stage of stages) stage.classList.add('rehearsing')
+    for (const stage of stages) {
+      // Carried here by a transform. Any other way the browser would call it a jumping layout.
+      stage.style.transform = `translateY(${-stage.getBoundingClientRect().top}px)`
+      stage.classList.add('rehearsing')
+    }
     for (const { play, opening = false } of moments) {
       for (const stage of stages) stage.classList.toggle('opening', opening)
       play()
       await nextFrame()
     }
     await nextFrame()
-    for (const stage of stages) stage.classList.remove('rehearsing', 'opening')
+    for (const stage of stages) {
+      stage.classList.remove('rehearsing', 'opening')
+      stage.style.transform = ''
+    }
   }
   sheet.remove()
 }

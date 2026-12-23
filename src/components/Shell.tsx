@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import { Component, Fragment, useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Header } from './Header'
+import { canDraw } from '@/engine/canDraw'
 import { exposeDebug } from '@/engine/debug'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
@@ -16,14 +17,8 @@ import '@/engine/trail'
 import { runRehearsal } from '@/engine/rehearse'
 import { viewport } from '@/engine/viewport'
 
-const Canvas = dynamic(() => import('@/gl/Canvas'), { ssr: false })
-
-/** Asked before three.js is downloaded. */
-function canDraw() {
-  const gl = document.createElement('canvas').getContext('webgl2')
-  gl?.getExtension('WEBGL_lose_context')?.loseContext()
-  return !!gl
-}
+const loadCanvas = () => import('@/gl/stone').then((stone) => stone.loadCanvas())
+const Canvas = dynamic(loadCanvas, { ssr: false })
 
 /** If the 3D breaks, it must not take the page down with it. */
 class Guard extends Component<{ children: ReactNode }, { broken: boolean }> {
@@ -89,11 +84,23 @@ export function Shell({ children }: { children: React.ReactNode }) {
   // The case studies live without David, so nobody who lands there has to download him.
   useEffect(() => {
     if (viewport.still || !home) return
-    let raf = 0
+    let alive = true
+    const start = async () => {
+      if (!alive) return
+      // Nearly everybody can see him, so three.js does not wait for the answer.
+      loadCanvas().catch(() => undefined)
+      const yes = await canDraw()
+      if (!alive) return
+      if (yes) setCanvas(true)
+      else loading.fail()
+    }
     // First the page, then the 3D: the headline should never wait for three.js.
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 120))
-    raf = requestAnimationFrame(() => idle(() => (canDraw() ? setCanvas(true) : loading.fail())))
-    return () => cancelAnimationFrame(raf)
+    const raf = requestAnimationFrame(() => idle(start))
+    return () => {
+      alive = false
+      cancelAnimationFrame(raf)
+    }
   }, [home])
 
   useEffect(() => {

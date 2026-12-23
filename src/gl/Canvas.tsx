@@ -5,13 +5,16 @@ import { PerformanceMonitor } from '@react-three/drei/core/PerformanceMonitor'
 import { Canvas as Fiber, useFrame, useThree } from '@react-three/fiber'
 import { portrait } from '@/engine/debug'
 import { head as state } from '@/engine/head'
+import { breathe } from '@/engine/breathe'
 import { headIsOn } from '@/engine/stage'
 import { loading } from '@/engine/loading'
 import { onTick } from '@/engine/loop'
 import { viewport } from '@/engine/viewport'
-import { Head, loadHead } from './Head'
+import { Head } from './Head'
 import { pickQuality, type Quality } from './quality'
-import { bakeSpots } from './spots'
+import { buildShape, loadHead } from './shape'
+import { Spots } from './spots'
+import { Studio } from './Studio'
 
 function Renderer({ quality, onReady }: { quality: Quality; onReady: () => void }) {
   const gl = useThree((s) => s.gl)
@@ -22,33 +25,42 @@ function Renderer({ quality, onReady }: { quality: Quality; onReady: () => void 
 
   useEffect(() => {
     let alive = true
-    loading.set('code', 1)
-    Promise.all([loadHead(quality, (p) => loading.set('model', p)), document.fonts.ready])
-      .then(async ([parts]) => {
-        if (!alive) return
-        bakeSpots(gl, parts.surface)
-        const instance = new Head(parts, quality)
-        // Compile every material before the curtain goes up, so no scene stutters later.
-        await gl.compileAsync(instance.scene, instance.camera)
-        if (!alive) return instance.dispose()
-        head.current = instance
-        instance.warm(gl)
-        // Lets scripts/stills.mjs photograph any pose with the real shaders.
-        portrait.take = (pose) => {
-          Object.assign(state, pose)
-          instance.render(gl, 0, true)
-          return gl.domElement.toDataURL('image/png')
-        }
-        loading.set('gpu', 1)
-        onReady()
-      })
-      .catch((error: unknown) => {
-        console.error(error)
-        loading.fail()
-      })
+    const studio = new Studio(quality)
+
+    /** Everything heavy happens behind the curtain, and what does not need the model happens while it loads. */
+    async function prepare() {
+      loading.set('code', 1)
+      const spots = new Spots(gl)
+      const compiled = studio.compile(gl)
+      const [parts] = await Promise.all([loadHead(quality, (p) => loading.set('model', p)), document.fonts.ready])
+      await breathe()
+      await spots.bake(parts.surface)
+      const shape = await buildShape(parts, quality.glyphs)
+      if (!alive) return
+      const instance = new Head(shape, studio)
+      await compiled
+      await breathe()
+      if (!alive) return instance.dispose()
+      head.current = instance
+      instance.warm(gl)
+      // Lets scripts/stills.mjs photograph any pose with the real shaders.
+      portrait.take = (pose) => {
+        Object.assign(state, pose)
+        instance.render(gl, 0, true)
+        return gl.domElement.toDataURL('image/png')
+      }
+      loading.set('gpu', 1)
+      onReady()
+    }
+    prepare().catch((error: unknown) => {
+      if (!alive) return
+      console.error(error)
+      loading.fail()
+    })
     return () => {
       alive = false
-      head.current?.dispose()
+      if (head.current) head.current.dispose()
+      else studio.dispose()
       head.current = null
     }
   }, [gl, onReady, quality])
