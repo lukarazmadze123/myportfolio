@@ -247,6 +247,9 @@ function drawStops(ctx: CanvasRenderingContext2D, c: Camera, r: number, t: numbe
   }
 }
 
+/** How far under its place each name hangs, in its own size: the road leaves to the north, so upwards on the screen. */
+const HANG = [1.2, 1.9, 1.3, 1.3, 1.5, 0]
+
 /** Names lie over everything, like the dot that reads them out. */
 function drawNames(ctx: CanvasRenderingContext2D, c: Camera, t: number, art: JourneyArt) {
   const { w, h, mobile } = viewport
@@ -261,14 +264,15 @@ function drawNames(ctx: CanvasRenderingContext2D, c: Camera, t: number, art: Jou
     // On the side away from the screen that surfaces here.
     const right = i === 0
     const x = p.x + (right ? 1 : -1) * lerp(mobile ? 8 : 12, mobile ? 17 : 26, shown)
+    const y = p.y + size * HANG[i]
     ctx.globalAlpha = shown
     ctx.fillStyle = '#f4f2eb'
     ctx.textAlign = right ? 'left' : 'right'
     ctx.textBaseline = 'middle'
     ctx.font = `500 ${size}px ${art.serif}`
-    ctx.fillText(place.name, x, p.y)
+    ctx.fillText(place.name, x, y)
     ctx.font = `400 ${Math.max(13, size * 0.62)}px ${art.sans}`
-    ctx.fillText(`${place.z.toLocaleString('en')} m`, x, p.y + size * 1.02)
+    ctx.fillText(`${place.z.toLocaleString('en')} m`, x, y + size * 1.02)
     ctx.globalAlpha = 1
   })
 }
