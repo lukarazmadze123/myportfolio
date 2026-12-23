@@ -63,6 +63,8 @@ export function Disciplines() {
       const size = mobile ? 9 : 14
       // From the disc it slips out to his left, or on a phone up over the crown.
       const start = -Math.PI * (mobile ? 0.94 : 0.62)
+      // On its way back into the ring it stays below the copy, which stands beside him on a wide screen.
+      const back = -Math.PI * (mobile ? 0.5 : 0.27)
       return [
         { scene: 'disciplines', from: 0.2, to: LEAVE.from, pose: () => orbit(start, R, 0.14, size), ease: ease.outCubic, easeR: mobile ? ease.inQuad : ease.linear, arc: mobile ? 0 : -0.1, swap: 0.96 },
         {
@@ -74,13 +76,13 @@ export function Disciplines() {
           path: (t) => orbit(start + t * TURN * 0.94, lerp(R, R * 1.1, Math.sin(Math.PI * t)), lerp(0.14, 0.02, t), size),
         },
         { scene: 'disciplines', from: LEAVE.to, to: 1.06, pose: printed, ease: ease.inOutSine, arc: 0.2 },
-        { scene: 'disciplines', from: 1.14, to: 1.34, pose: () => orbit(-Math.PI * 0.5, R * 1.1, 0.12, size), ease: ease.inOutSine, arc: 0.2 },
+        { scene: 'disciplines', from: 1.14, to: 1.34, pose: () => orbit(back, R * 1.1, 0.12, size), ease: ease.inOutSine, arc: mobile ? 0.2 : 0.16 },
         {
           scene: 'disciplines',
           from: 1.34,
           to: 1.58,
           ease: ease.linear,
-          path: (t) => orbit(-Math.PI * 0.5 + t * TURN * 0.42, lerp(R * 1.1, R * 0.9, t), 0.12, size),
+          path: (t) => orbit(lerp(back, Math.PI * 0.34, t), lerp(R * 1.1, R * 0.9, t), 0.12, size),
         },
         { scene: 'disciplines', from: 1.58, to: 1.7, pose: pen, ease: ease.inOutSine, arc: 0.12 },
         { scene: 'disciplines', from: 1.84, to: DRAW.circle[0], pose: () => compass(0), ease: ease.inOutSine, arc: -0.25 },

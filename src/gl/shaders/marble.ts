@@ -128,7 +128,7 @@ void main() {
 
   /* The room is almost dark. */
   vec3 sky = mix(vec3(.030, .028, .027), vec3(.085, .086, .09), N.y * .5 + .5);
-  color += stone * sky * uFillLight * 7. * ao;
+  color += stone * sky * uFillLight * 9.5 * ao;
   /* A weak kicker from behind his shoulder, only to separate curls from the dark. */
   float kick = max(dot(N, normalize(vec3(.75, .5, -.35))), 0.);
   color += stone * vec3(.92, .96, 1.) * kick * kick * uFillLight * .75 * ao;

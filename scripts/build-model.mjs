@@ -14,6 +14,8 @@
  *   _smooth  a blurred normal, used to fake light scattering inside the stone
  *   _bake    r = ambient occlusion, g = cavity (dirt in the chisel marks)
  *
+ * The sizes of both files go to src/content/model.json, the loading dot counts with them.
+ *
  * Usage:  npm run model -- path/to/scan.stl [--up z|y] [--face 317.5]
  */
 import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises'
@@ -27,6 +29,7 @@ import { MeshBVH } from 'three-mesh-bvh'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(ROOT, 'public/models')
+const SIZES = path.join(ROOT, 'src/content/model.json')
 /** Raw scans stay out of `public`, or the site would ship them. */
 const SOURCE_DIR = path.join(ROOT, 'assets-src')
 
@@ -36,7 +39,8 @@ if (!isMainThread) {
   const { positions, indices, normals, from, to, rays } = workerData
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(positions), 3))
-  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indices), 1))
+  // The tree sorts the triangles in place, so every worker needs its own copy of the shared list.
+  geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(indices).slice(), 1))
   const bvh = new MeshBVH(geometry)
   const P = new Float32Array(positions)
   const N = new Float32Array(normals)
@@ -111,12 +115,14 @@ async function main() {
 
   const normals = vertexNormals(positions, indices)
 
+  const sizes = {}
   for (const target of [
     { file: 'david.glb', triangles: 210_000, points: 26_000, cage: 8_400, rays: 72 },
     { file: 'david-lite.glb', triangles: 64_000, points: 11_000, cage: 5_000, rays: 72 },
   ]) {
-    await build(target, positions, normals, indices, MeshoptSimplifier, MeshoptEncoder)
+    sizes[target.file] = await build(target, positions, normals, indices, MeshoptSimplifier, MeshoptEncoder)
   }
+  await writeFile(SIZES, JSON.stringify(sizes, null, 2) + '\n')
   console.timeEnd('total')
 }
 
@@ -408,6 +414,7 @@ async function build(target, P, N, I, simplifier, encoder) {
   console.log(
     `${target.file.padEnd(16)} ${(indices.length / 3) | 0} triangles, ${unique} vertices, points ${new Set(points).size}, cage ${new Set(cage).size} vertices, error ${error.toFixed(5)}, ${(glb.length / 1024) | 0} KB`,
   )
+  return glb.length
 }
 
 async function occlusion(positions, normals, indices, rays) {

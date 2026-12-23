@@ -62,7 +62,7 @@ export const projects: Project[] = [
         todo('Tortini: may we say that the branch map and the “nearest branch” button are live?'),
       ],
       result: [
-        'One editorial system for the whole shop: every page is built from the same few layers, stacked in a different order.',
+        'One shop on the screen too: the same calm pages, whether you live in Gldani or in Mtskheta.',
         todo('Tortini: a result you can prove, such as orders, visits or a quote'),
       ],
     },
