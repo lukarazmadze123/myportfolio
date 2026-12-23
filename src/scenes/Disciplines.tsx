@@ -6,6 +6,7 @@ import { headUnit, project } from '@/engine/head'
 import { onTick } from '@/engine/loop'
 import { clamp, ease, lerp, unlerp } from '@/engine/math'
 import { compass, compassCircle, FACE, lamp, orbit, pen, printed } from '@/engine/roles'
+import { set } from '@/engine/set'
 import { useScene } from '@/engine/useScene'
 import { viewport } from '@/engine/viewport'
 import css from './Disciplines.module.css'
@@ -118,9 +119,6 @@ export function Disciplines() {
     const circle = root.querySelector<SVGCircleElement>('[data-compass]')!
     const plumb = root.querySelector<SVGLineElement>('[data-plumb]')!
     const levels = [...root.querySelectorAll<SVGLineElement>('[data-level]')]
-    const set = (el: Element, attrs: Record<string, number>) => {
-      for (const key in attrs) el.setAttribute(key, attrs[key].toFixed(2))
-    }
     return onTick('dom', () => {
       const t = director.time('disciplines')
       const on = t > 1.9 && t < 2.8

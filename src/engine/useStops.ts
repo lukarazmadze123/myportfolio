@@ -60,7 +60,10 @@ export function useStops(ref: RefObject<HTMLElement | null>, ground: Ground) {
     const parts = [...root.querySelectorAll<HTMLElement>('[data-ink]')]
     const grounds = parts.map(({ dataset }) => ({ ink: dataset.ink!, paper: dataset.paper! }))
     const untick = onTick('dom', () => {
-      ink.base = grounds[parts.findLastIndex((part) => part.getBoundingClientRect().top < 32)] ?? ground
+      const now = grounds[parts.findLastIndex((part) => part.getBoundingClientRect().top < 32)] ?? ground
+      if (now === ink.base) return
+      ink.base = now
+      ink.begin()
     })
     return () => {
       untick()

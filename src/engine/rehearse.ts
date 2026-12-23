@@ -1,3 +1,5 @@
+import { stir } from './loop'
+
 /**
  * The first time a new kind of shape is drawn, the graphics card has to prepare for it, and the picture
  * stops for a tenth of a second. So every scene plays its hardest moments once while the dot still fills:
@@ -47,4 +49,5 @@ export async function runRehearsal() {
     }
   }
   sheet.remove()
+  stir()
 }

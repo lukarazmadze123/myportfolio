@@ -1,4 +1,5 @@
 import { loading } from './loading'
+import { stir } from './loop'
 import { composeAgain } from './still'
 
 const idle = (fn: () => void) => (window.requestIdleCallback ? window.requestIdleCallback(fn) : window.setTimeout(fn, 200))
@@ -27,6 +28,7 @@ export function loadPicture(src: string, draw: (image: HTMLImageElement) => void
           here.set(src, image)
           if (!wanted) return
           draw(image)
+          stir()
           composeAgain()
         }),
       () => undefined,

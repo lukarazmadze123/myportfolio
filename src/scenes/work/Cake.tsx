@@ -9,6 +9,7 @@ import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { clamp, ease, lerp, lerpSize, unlerp } from '@/engine/math'
 import { loadPicture } from '@/engine/picture'
+import { set } from '@/engine/set'
 import { viewport } from '@/engine/viewport'
 import type { WipeTiming } from '@/engine/wipe'
 import css from './Cake.module.css'
@@ -111,10 +112,6 @@ function mapAt(t: number) {
 
 /* ------------------------------------------------------------------ drawing */
 
-const set = (el: Element, attrs: Record<string, string | number>) => {
-  for (const key in attrs) el.setAttribute(key, typeof attrs[key] === 'number' ? (attrs[key] as number).toFixed(2) : (attrs[key] as string))
-}
-
 /** The icing on top, before the cake becomes a page. */
 const dripOf = (i: number, height: number, k: number) => (LAYERS[i].id === 'header' ? (1 - k) * height * 0.66 : 0)
 
@@ -145,7 +142,7 @@ function draw(t: number, el: HTMLElement, shot: HTMLImageElement | null, ink: st
       const { top, bottom, lift, shown } = layers[i]
       g.style.display = shown && !shot ? 'block' : 'none'
       if (!shown || shot) return
-      g.setAttribute('transform', `translate(0 ${(-lift).toFixed(1)})`)
+      set(g, { transform: `translate(0 ${(-lift).toFixed(1)})` })
       const drip = dripOf(i, bottom - top, k)
       set(g.querySelector('[data-top]')!, { cx, cy: top, rx, ry: Math.max(b, 0.01) })
       set(g.querySelector('[data-face]')!, { d: band(shape, top, bottom, drip) })
@@ -155,12 +152,12 @@ function draw(t: number, el: HTMLElement, shot: HTMLImageElement | null, ink: st
         const inset = 1 - Number(path.dataset.inset ?? 0)
         const half = rx * inset
         const rise = bulge(b, inset)
-        path.setAttribute('d', `M${(cx - half).toFixed(1)},${(y + rise).toFixed(1)}A${rx.toFixed(1)},${b.toFixed(1)} 0 0 0 ${(cx + half).toFixed(1)},${(y + rise).toFixed(1)}`)
+        set(path, { d: `M${(cx - half).toFixed(1)},${(y + rise).toFixed(1)}A${rx.toFixed(1)},${b.toFixed(1)} 0 0 0 ${(cx + half).toFixed(1)},${(y + rise).toFixed(1)}` })
       })
       g.querySelectorAll<SVGGElement>('[data-u]').forEach((mark) => {
         const u = Number(mark.dataset.u)
         const y = top + height * Number(mark.dataset.v) + bulge(b, u)
-        mark.setAttribute('transform', `translate(${(cx + u * rx).toFixed(1)} ${y.toFixed(1)}) scale(${(type * lerp(1, 1.45, k)).toFixed(3)})`)
+        set(mark, { transform: `translate(${(cx + u * rx).toFixed(1)} ${y.toFixed(1)}) scale(${(type * lerp(1, 1.45, k)).toFixed(3)})` })
       })
       g.querySelectorAll<SVGTextElement>('text').forEach((text) => {
         text.style.fontSize = `${(Number(text.dataset.size) * type).toFixed(1)}px`
@@ -191,13 +188,13 @@ function draw(t: number, el: HTMLElement, shot: HTMLImageElement | null, ink: st
     d += `${i ? 'L' : 'M'}${p.x.toFixed(1)},${p.y.toFixed(1)}`
   }
   map.querySelectorAll<SVGPathElement>('[data-river]').forEach((path) => {
-    path.setAttribute('d', d)
+    set(path, { d })
     path.style.strokeDasharray = `${ease.inOutSine(open).toFixed(4)} 1`
     path.style.strokeWidth = `${(Number(path.dataset.river) * lerp(1, 0.5, m.z)).toFixed(2)}px`
   })
   const lines = map.querySelector<SVGPathElement>('[data-streets]')!
   const zero = m.at(0, 0)
-  lines.setAttribute('transform', `matrix(${m.scale.toFixed(4)} 0 0 ${m.scale.toFixed(4)} ${zero.x.toFixed(2)} ${zero.y.toFixed(2)})`)
+  set(lines, { transform: `matrix(${m.scale.toFixed(4)} 0 0 ${m.scale.toFixed(4)} ${zero.x.toFixed(2)} ${zero.y.toFixed(2)})` })
   lines.style.opacity = String(unlerp(RIVER[0] + 0.1, RIVER[1], t) * lerp(1, 0.55, m.z))
   const side = viewport.mobile ? 'narrow' : 'wide'
   const marks = map.querySelectorAll<SVGGElement>('[data-district]')
@@ -205,15 +202,14 @@ function draw(t: number, el: HTMLElement, shot: HTMLImageElement | null, ink: st
     const p = m.at(districts[i].x, districts[i].y)
     const lit = clamp((t - HOPS[i]) / 0.035)
     const far = i >= 8
-    g.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`)
+    set(g, { transform: `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})` })
     g.style.opacity = String(far ? unlerp(ZOOM[0] + 0.06, ZOOM[1], t) : unlerp(RIVER[0] + 0.05, RIVER[0] + 0.14, t))
     set(g.querySelector('[data-seat]')!, { r: lerp(4.5, 9, ease.outCubic(lit)) * lerp(1, far ? 1 : 0.45, m.z) })
     g.toggleAttribute('data-lit', lit > 0)
     const label = g.querySelector<SVGTextElement>('text')!
     label.style.opacity = String(ease.outCubic(lit) * (far ? 1 : 1 - unlerp(0, 0.4, m.z)))
     const left = label.dataset[side] === 'left'
-    label.setAttribute('text-anchor', left ? 'end' : 'start')
-    label.setAttribute('x', String((left ? -1 : 1) * lerp(4, viewport.mobile ? 14 : 20, ease.outCubic(lit))))
+    set(label, { 'text-anchor': left ? 'end' : 'start', x: (left ? -1 : 1) * lerp(4, viewport.mobile ? 14 : 20, ease.outCubic(lit)) })
   })
   const town = map.querySelector<SVGTextElement>('[data-town]')!
   const c = m.at(4.2, 1.2)

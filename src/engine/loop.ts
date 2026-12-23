@@ -5,8 +5,11 @@ import { director } from './director'
 import { dot } from './dot'
 import { headTrack } from './head'
 import { ink } from './ink'
+import { intro } from './intro'
 import { pointer, startPointer } from './pointer'
+import { stage } from './stage'
 import { measureViewport, viewport } from './viewport'
+import { weave } from './weave'
 
 type Tick = (time: number, dt: number) => void
 
@@ -17,7 +20,26 @@ const ticks: Record<Phase, Set<Tick>> = { dot: new Set(), dom: new Set(), header
 
 export function onTick(phase: Phase, fn: Tick) {
   ticks[phase].add(fn)
-  return () => void ticks[phase].delete(fn)
+  stir()
+  return () => {
+    ticks[phase].delete(fn)
+    stir()
+  }
+}
+
+/** All that the scenes and the header follow. While it stays the same, there is nothing to set again. */
+function moment() {
+  const { x, y, r, front, over, sx, sy, rot } = dot.pose
+  const place = [x, y, r, sx * 100, sy * 100, rot * 100].map((v) => v.toFixed(2))
+  return [director.y, viewport.w, viewport.h, ...place, front, over, intro.light, weave.drawn, stage.finale].join()
+}
+let shown = ''
+let looked = 0
+let stirred = true
+
+/** Something else has changed: a scene was measured again, a picture has arrived. */
+export function stir() {
+  stirred = true
 }
 
 let lenis: Lenis | null = null
@@ -32,8 +54,20 @@ export function frame(time: number) {
   pointer.update(dt)
   headTrack.update(director.y)
   dot.update(director.y, dt)
-  ink.begin()
-  for (const phase of PHASES) for (const fn of ticks[phase]) fn(time, dt)
+  // A page that somebody reads costs nothing. Twice a second it is looked after all the same,
+  // in case something has changed without saying so.
+  const now = moment()
+  const rest = !stirred && now === shown && time - looked < 0.5
+  if (!rest) {
+    stirred = false
+    shown = now
+    looked = time
+    ink.begin()
+  }
+  for (const phase of PHASES) {
+    if (rest && (phase === 'dom' || phase === 'header')) continue
+    for (const fn of ticks[phase]) fn(time, dt)
+  }
 }
 
 export function remeasure() {
@@ -41,6 +75,7 @@ export function remeasure() {
   director.measure()
   headTrack.compile()
   dot.compile()
+  stir()
 }
 
 export function startLoop() {

@@ -26,6 +26,7 @@ export class Head {
   private readonly family: string
   private shadowKey = ''
   private lastLook = ''
+  private drawnAt = 0
 
   constructor(
     private readonly shape: Shape,
@@ -151,11 +152,15 @@ export class Head {
     const s = head
 
     this.studio.weave.update(gl.getPixelRatio())
+    const lamp = s.lamp > 0 ? `${dot.pose.x.toFixed(1)} ${dot.pose.y.toFixed(1)}` : ''
+    const look = [w, h, gl.getPixelRatio(), this.studio.weave.stamp, lamp, ...Object.values(s)].join()
+    const moved = look !== this.lastLook || again
     // Letters in the air never stand still. Everything else only moves when the visitor does.
+    // Their drift is slow, so a screen with 120 or 240 frames a second does not have to draw all of it.
     const flying = s.glyphs > 0.002 && ((s.leave > 0 && s.leave < 1) || (s.settle > 0 && s.settle < 1))
-    const look = [w, h, gl.getPixelRatio(), this.studio.weave.stamp, flying ? time : '', s.lamp > 0 ? `${dot.pose.x} ${dot.pose.y}` : '', ...Object.values(s)].join()
-    if (look === this.lastLook && !again) return
+    if (!moved && !(flying && time - this.drawnAt > 0.0095)) return
     this.lastLook = look
+    this.drawnAt = time
 
     this.pivot.rotation.set(s.pitch, s.yaw, s.roll)
     this.shadowPivot.rotation.copy(this.pivot.rotation)
@@ -191,7 +196,7 @@ export class Head {
       gl.render(this.shadowScene, this.studio.lamp)
     }
 
-    if (pageShown) {
+    if (pageShown && moved) {
       // A small, whole David, only to give the page its light and dark.
       const [b, f] = [u.uBreak.value, u.uFill.value]
       u.uBreak.value = 0

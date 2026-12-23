@@ -7,6 +7,7 @@ import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { clamp, ease, lerp, unlerp } from '@/engine/math'
 import { loadPicture } from '@/engine/picture'
+import { set } from '@/engine/set'
 import { viewport } from '@/engine/viewport'
 import css from './Prompt.module.css'
 import { straight, wire, type Piece, type Point, type Wire } from './wire'
@@ -251,7 +252,7 @@ export function Prompt({ project }: { project: Project }) {
         const g = wires(m, t)
         const paths = svg.querySelectorAll<SVGPathElement>('path')
         const line = (path: SVGPathElement, route: Wire, k: number) => {
-          path.setAttribute('d', route.d)
+          set(path, { d: route.d })
           path.style.strokeDasharray = `${clamp(k).toFixed(4)} 1`
         }
         g.inputs.forEach((route, i) => line(paths[i], route, ease.inOutSine(drawn)))
@@ -261,7 +262,7 @@ export function Prompt({ project }: { project: Project }) {
         const { draft, check } = nodes()
         const seat = (name: string, [x, y]: Point, on: number, done: number) => {
           const node = svg.querySelector<SVGGElement>(`[data-node="${name}"]`)!
-          node.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${ease.outCubic(on).toFixed(3)})`)
+          set(node, { transform: `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${ease.outCubic(on).toFixed(3)})` })
           node.style.setProperty('--done', ease.outCubic(done).toFixed(3))
         }
         seat('draft', draft, unlerp(WIRES[0], WIRES[1], t), unlerp(TRIP.draft, TRIP.draft + 0.05, t))
