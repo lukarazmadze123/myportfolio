@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import type { Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove } from '@/engine/dot'
@@ -18,7 +18,7 @@ export function Journey({ project }: { project: Project }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const art = useRef<JourneyArt>({ serif: 'serif', sans: 'sans-serif', images: [], titles: project.screens.map((s) => s.title) })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const style = getComputedStyle(document.documentElement)
     art.current.serif = style.getPropertyValue('--font-boska') || 'serif'
     art.current.sans = style.getPropertyValue('--font-switzer') || 'sans-serif'

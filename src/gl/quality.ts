@@ -22,5 +22,7 @@ export function pickQuality(): Quality {
   if (weak) {
     return { model: '/models/david-lite.glb', bytes: 427_000, dpr: Math.min(dpr, 1.25), shadow: 1536, glyphs: 5200, taps: 8, portrait: 260 }
   }
-  return { model: '/models/david.glb', bytes: 1_261_000, dpr: Math.min(dpr, 1.75), shadow: 2048, glyphs: 9800, taps: 12, portrait: 360 }
+  // A large screen has enough pixels as it is.
+  const budget = Math.sqrt(3_200_000 / (viewport.w * viewport.h))
+  return { model: '/models/david.glb', bytes: 1_261_000, dpr: Math.min(dpr, 1.75, Math.max(0.8, budget)), shadow: 2048, glyphs: 9800, taps: 8, portrait: 360 }
 }

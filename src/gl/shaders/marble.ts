@@ -1,11 +1,12 @@
-import { DARK, FRONTS, LIGHT, NOISE } from './chunks'
+import { VEIN_RANGE } from '../spots'
+import { DARK, LIGHT, NOISE } from './chunks'
 
 export const marbleVertex = /* glsl */ `
 invariant gl_Position;
 in vec3 aSmooth;
 in vec4 aBake;
-${NOISE}
-${FRONTS}
+in vec2 aFront;
+in vec4 aVein;
 ${LIGHT}
 out vec3 vWorld;
 out vec3 vNormal;
@@ -23,19 +24,10 @@ void main() {
   vNormal = normalize(turn * normal);
   vSmooth = normalize(turn * aSmooth);
   vShadow = shadowCoord(world.xyz, vNormal);
-  vec3 p = position;
-  vObject = p;
+  vObject = position;
   vBake = aBake.rg;
-  vFront = vec2(frontBreak(p), frontFill(p));
-
-  /* Veins are smooth fields here and become thin lines per pixel. */
-  vec3 q = p * 1.15 + vec3(3.1, 7.7, 1.3);
-  float w = fbm(q * 1.2);
-  vVein = vec3(
-    q.x * .8 + q.y * 1.25 - q.z * .5 + w * 3.4,
-    q.y * .6 - q.x * 1.4 + q.z * .9 + fbm(q * 2.1 + 4.) * 3.,
-    fbm(q * .9 + 20.)
-  );
+  vFront = aFront;
+  vVein = aVein.xyz * ${VEIN_RANGE}.;
   gl_Position = projectionMatrix * viewMatrix * world;
 }
 `
@@ -111,14 +103,15 @@ void main() {
 
   float nl = dot(N, L);
   float sl = dot(S, L);
-  float sh = shade(vShadow);
 
   /* Light walks a little way through marble, red furthest: soft terminator, crisp chisel work. */
   vec3 wrap = vec3(.17, .145, .12);
   vec3 through = max((vec3(sl) + wrap) / (1. + wrap), 0.);
   vec3 diffuse = mix(vec3(max(nl, 0.)), through, vec3(.36, .33, .30));
-  vec3 shadowTint = mix(vec3(sh), vec3(sqrt(sh), sh, sh * sh), .12);
   float reach = falloff(vWorld);
+  /* Most of him is turned away from the lamp or outside of its beam: nothing to ask the shadow map there. */
+  float sh = max(nl, sl + .17) > 0. && reach > .002 ? shade(vShadow) : 1.;
+  vec3 shadowTint = mix(vec3(sh), vec3(sqrt(sh), sh, sh * sh), .12);
   vec3 light = vec3(1., .962, .90) * uPower * reach;
 
   /* Two layers of shine: the honed stone, and the thin polish on brow, nose and lips. */

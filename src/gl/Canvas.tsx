@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { PerformanceMonitor } from '@react-three/drei/core/PerformanceMonitor'
 import { Canvas as Fiber, useFrame, useThree } from '@react-three/fiber'
 import { portrait } from '@/engine/debug'
 import { head as state } from '@/engine/head'
@@ -10,8 +11,9 @@ import { onTick } from '@/engine/loop'
 import { viewport } from '@/engine/viewport'
 import { Head, loadHead } from './Head'
 import { pickQuality, type Quality } from './quality'
+import { bakeSpots } from './spots'
 
-function Renderer({ quality }: { quality: Quality }) {
+function Renderer({ quality, onReady }: { quality: Quality; onReady: () => void }) {
   const gl = useThree((s) => s.gl)
   const size = useThree((s) => s.size)
   const advance = useThree((s) => s.advance)
@@ -24,6 +26,7 @@ function Renderer({ quality }: { quality: Quality }) {
     Promise.all([loadHead(quality, (p) => loading.set('model', p)), document.fonts.ready])
       .then(async ([parts]) => {
         if (!alive) return
+        bakeSpots(gl, parts.surface)
         const instance = new Head(parts, quality)
         // Compile every material before the curtain goes up, so no scene stutters later.
         await gl.compileAsync(instance.scene, instance.camera)
@@ -33,10 +36,11 @@ function Renderer({ quality }: { quality: Quality }) {
         // Lets scripts/stills.mjs photograph any pose with the real shaders.
         portrait.take = (pose) => {
           Object.assign(state, pose)
-          instance.render(gl, 0)
+          instance.render(gl, 0, true)
           return gl.domElement.toDataURL('image/png')
         }
         loading.set('gpu', 1)
+        onReady()
       })
       .catch((error: unknown) => {
         console.error(error)
@@ -47,22 +51,22 @@ function Renderer({ quality }: { quality: Quality }) {
       head.current?.dispose()
       head.current = null
     }
-  }, [gl, quality])
+  }, [gl, onReady, quality])
 
   useEffect(() => {
     head.current?.resize()
   }, [size])
 
-  useEffect(() => onTick('gl', (time) => advance(time)), [advance])
+  // Behind the worlds there is nothing to see: clear once, then WebGL rests altogether.
+  useEffect(() => onTick('gl', (time) => (headIsOn() || !blank.current) && advance(time)), [advance])
 
   useFrame(({ clock }) => {
     if (!head.current) return
     if (headIsOn() && head.current.visible) {
-      head.current.render(gl, clock.elapsedTime)
+      head.current.render(gl, clock.elapsedTime, blank.current)
       blank.current = false
       return
     }
-    // Nothing to see: clear once, then stop drawing altogether.
     if (!blank.current) {
       gl.setRenderTarget(null)
       gl.clear()
@@ -75,21 +79,30 @@ function Renderer({ quality }: { quality: Quality }) {
 
 export default function Canvas() {
   const [quality] = useState(pickQuality)
+  const [dpr, setDpr] = useState(quality.dpr)
+  const [watching, setWatching] = useState(false)
+  // Loading and the first light are not a fair test of the machine.
+  const ready = useCallback(() => void window.setTimeout(setWatching, 3000, true), [])
   return (
     <Fiber
       frameloop="never"
       flat
       linear
-      dpr={quality.dpr}
+      dpr={dpr}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance', stencil: false }}
-      style={{ width: viewport.w, height: viewport.h }}
+      // The picture never takes a click away from the page.
+      style={{ width: viewport.w, height: viewport.h, pointerEvents: 'none' }}
       onCreated={({ gl }) => {
         gl.autoClear = false
         gl.setClearColor(0x000000, 0)
         gl.domElement.addEventListener('webglcontextlost', () => loading.fail())
       }}
     >
-      <Renderer quality={quality} />
+      <Renderer quality={quality} onReady={ready} />
+      {/* Too slow for a second: fewer pixels. It never goes back up, a picture that changes its mind is worse than a soft one. */}
+      {watching && (
+        <PerformanceMonitor ms={250} iterations={4} bounds={() => [50, 1000]} onDecline={() => setDpr((now) => Math.max(quality.dpr * 0.55, now * 0.84))} />
+      )}
     </Fiber>
   )
 }

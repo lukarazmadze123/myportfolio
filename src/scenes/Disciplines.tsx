@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useLayoutEffect } from 'react'
 import { director } from '@/engine/director'
 import { headUnit, project } from '@/engine/head'
 import { onTick } from '@/engine/loop'
@@ -109,7 +109,7 @@ export function Disciplines() {
   })
 
   // The guides hang on the head itself, so they stay true while it moves.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (viewport.reduced) return
     const root = ref.current!
     const svg = root.querySelector<SVGSVGElement>('[data-guides]')!

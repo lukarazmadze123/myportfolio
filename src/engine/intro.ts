@@ -1,7 +1,7 @@
 import { gsap } from 'gsap'
 import { director } from './director'
 import { blend, dot, type Pose } from './dot'
-import { damp, ease, lerp, unlerp } from './math'
+import { clamp, damp, ease, lerp } from './math'
 import { loading } from './loading'
 import { viewport } from './viewport'
 
@@ -52,14 +52,12 @@ export function playIntro(headline: HTMLElement, ringElement: HTMLElement) {
   place()
   gsap.set(ringElement, { autoAlpha: 1 })
 
-  let last = performance.now()
   // Coming from another page it was already somewhere.
-  const before = dot.placed ? { pose: { ...dot.pose }, at: last } : null
-  const arriving = (p: Pose, now: number) => (before ? blend(before.pose, p, unlerp(0, 700, now - before.at), { ease: ease.inOutCubic }) : p)
-  dot.override = (track) => {
-    const now = performance.now()
-    const dt = Math.min(0.1, (now - last) / 1000)
-    last = now
+  const before = dot.placed ? { ...dot.pose } : null
+  let waited = 0
+  const arriving = (p: Pose) => (before ? blend(before, p, clamp(waited / 0.7), { ease: ease.inOutCubic }) : p)
+  dot.override = (track, dt) => {
+    waited += Math.min(dt, 1 / 40)
     if (state.fall === 0) {
       if (director.y > viewport.h * 0.2) {
         // Scrolled away before everything was loaded: the show goes on without the curtain.
@@ -71,7 +69,7 @@ export function playIntro(headline: HTMLElement, ringElement: HTMLElement) {
       place()
       state.filled = damp(state.filled, loading.done ? 1.02 : Math.max(0.04, loading.progress), loading.done ? 9 : 5, dt)
       if (loading.done && state.filled > 0.995) release()
-      return arriving(waiting(RING() * Math.sqrt(Math.min(1, state.filled))), now)
+      return arriving(waiting(RING() * Math.sqrt(Math.min(1, state.filled))))
     }
     // Thrown, not slid: sideways at a steady pace, down with gravity and two small bounces.
     const t = state.fall

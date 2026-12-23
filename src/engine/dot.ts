@@ -1,5 +1,6 @@
 import { director } from './director'
 import { clamp, ease as eases, lerp, lerpSize, unlerp, type Ease } from './math'
+import { viewport } from './viewport'
 
 export interface Pose {
   x: number
@@ -7,6 +8,8 @@ export interface Pose {
   r: number
   /** Above the WebGL canvas and the scenes, or tucked behind David. */
   front: boolean
+  /** On its way between two pages: above everything, or the town would swallow it. */
+  over?: boolean
   /** Squash and stretch, along and across `rot`. */
   sx: number
   sy: number
@@ -45,7 +48,7 @@ const full = (p: PoseInput): Pose => ({ front: true, sx: 1, sy: 1, rot: 0, ...p 
 class Dot {
   pose: Pose = full({ x: -100, y: -100, r: 10 })
   /** Offsets the pose in time only: the loader, a header jump, a route change. */
-  override: ((track: Pose) => Pose) | null = null
+  override: ((track: Pose, dt: number) => Pose) | null = null
 
   /** False until it has been somewhere on a page. */
   placed = false
@@ -103,10 +106,16 @@ class Dot {
     return full(m.path ? m.path(1) : m.pose!())
   }
 
-  update(y: number) {
+  /** It has become the ground of the whole screen. */
+  get floods() {
+    const { x, y, r } = this.pose
+    return Math.hypot(Math.max(x, viewport.w - x), Math.max(y, viewport.h - y)) < r + 2
+  }
+
+  update(y: number, dt = 0) {
     const track = this.sample(y)
     if (!track) return this.pose
-    this.pose = this.override ? this.override(track) : track
+    this.pose = this.override ? this.override(track, dt) : track
     this.placed = true
     return this.pose
   }
@@ -115,17 +124,20 @@ class Dot {
    * The page under it has changed: it flies from where it was to where it belongs now.
    * On a first visit there is no "was", so it drops in from above.
    */
-  glide(seconds = 0.85) {
-    const from = this.placed ? { ...this.pose } : null
-    const start = performance.now()
-    const fly = (track: Pose): Pose => {
-      const t = clamp((performance.now() - start) / 1000 / seconds)
+  glide(seconds = 0.85, from: Pose | null = this.placed ? { ...this.pose } : null) {
+    let time = 0
+    const fly = (track: Pose, dt: number): Pose => {
+      // Counts drawn frames, not the clock: when the browser is busy with the new page it waits instead of jumping.
+      time += Math.min(dt, 1 / 40)
+      const t = clamp(time / seconds)
       if (t >= 1) {
         if (this.override === fly) this.override = null
         return track
       }
       if (!from) return { ...track, y: lerp(-track.r * 2, track.y, eases.outBounce(t)) }
-      return blend(from, track, t, { ease: eases.inOutCubic, arc: 0.12 })
+      // Unless it is going to be the ground everything stands on.
+      const over = t < 0.8 && track.r < viewport.h * 0.3
+      return { ...blend(from, track, t, { ease: eases.inOutCubic, arc: 0.12 }), over }
     }
     this.override = fly
   }

@@ -36,6 +36,7 @@
   --z-dot: 50;
   --z-city: 55;
   --z-contact: 60;
+  --z-flight: 65;
   --z-header: 70;
 
   color-scheme: dark;
@@ -204,6 +205,9 @@ canvas {
   z-index: var(--z-canvas);
   pointer-events: none;
 }
+.motion .canvas[hidden] {
+  visibility: hidden;
+}
 
 .dot,
 .ring {
@@ -258,21 +262,35 @@ html:not(.motion) .stop {
 
 /* ---------------------------------------------------------------- jumps */
 
+/* A jump to a scene and a change of page look the same: what comes next opens as a circle out of the dot. */
 .dot {
   view-transition-name: dot;
 }
 ::view-transition {
   pointer-events: none;
 }
-.jumping::view-transition-old(root) {
+::view-transition-old(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-.jumping::view-transition-new(root) {
+::view-transition-new(root) {
   mix-blend-mode: normal;
   animation: open 0.85s cubic-bezier(0.65, 0, 0.2, 1) both;
 }
-/* Between pages the dot flies by itself, above everything that changes. */
+@keyframes open {
+  from {
+    clip-path: circle(var(--jump-from, 0) at var(--jump-x, 50%) var(--jump-y, 50%));
+  }
+  to {
+    clip-path: circle(var(--jump-r, 150vmax) at var(--jump-x, 50%) var(--jump-y, 50%));
+  }
+}
+
+/* The dot is above everything that changes. Between pages it flies by itself (dot.glide),
+   a jump inside the page is a single step for the page, so there the browser moves it. */
+::view-transition-group(dot) {
+  z-index: 2;
+}
 ::view-transition-old(dot) {
   display: none;
 }
@@ -280,28 +298,47 @@ html:not(.motion) .stop {
 ::view-transition-group(dot) {
   animation: none;
 }
-::view-transition-group(dot) {
-  z-index: 2;
-}
-/* A jump inside the page is one step for the page, so here the browser moves it. */
 .jumping::view-transition-group(dot) {
   animation: revert;
   animation-duration: 0.85s;
   animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
 }
+
+/* On the way to a scene that stands on the orange, the circle that opens is the dot. */
+.flooded .dot {
+  view-transition-name: none;
+}
+
+/* The name of a project travels from its world to its case study. It is the same type in another size,
+   so the new one alone makes the way, without a ghost of the old one. */
 ::view-transition-group(.morph) {
-  animation-duration: 0.7s;
+  z-index: 1;
+  animation-duration: 0.85s;
   animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
 }
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.45s;
+::view-transition-old(.morph) {
+  display: none;
 }
-@keyframes open {
-  from {
-    clip-path: circle(0 at var(--jump-x) var(--jump-y));
-  }
+::view-transition-new(.morph) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+/* Nobody is waiting for it on the other side. */
+::view-transition-old(.morph):only-child {
+  display: block;
+  animation: leave 0.25s linear both;
+  mix-blend-mode: normal;
+}
+@keyframes leave {
   to {
-    clip-path: circle(var(--jump-r) at var(--jump-x) var(--jump-y));
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

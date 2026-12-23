@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { projects } from '@/content/projects'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
@@ -42,7 +42,7 @@ export function About() {
     ],
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     const picture = canvas.current!
     const air = el.querySelector<HTMLElement>('[data-air]')!

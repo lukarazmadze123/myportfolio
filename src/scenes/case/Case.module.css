@@ -46,6 +46,7 @@
   letter-spacing: -0.03em;
   margin-left: -0.035em;
   padding-bottom: 0.08em;
+  width: fit-content;
   text-wrap: wrap;
 }
 

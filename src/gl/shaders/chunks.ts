@@ -25,8 +25,8 @@ float fbm(vec3 p) {
 `
 
 /**
- * When a spot on the head takes part in a change, 0..1. Shared by stone, letters and
- * lines, so all three always agree on where the edge between two states is.
+ * When a spot on the head takes part in a change, 0..1. Worked out once (see spots.ts) and shared
+ * by stone, letters and lines, so all three always agree on where the edge between two states is.
  */
 export const FRONTS = /* glsl */ `
 const float PI = 3.14159265;

@@ -9,6 +9,7 @@ import { director } from './director'
 import { dot, type DotMove } from './dot'
 import { headTrack, type HeadCue } from './head'
 import { remeasure } from './loop'
+import { measureViewport } from './viewport'
 
 gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, useGSAP)
 
@@ -38,6 +39,8 @@ export function useScene({ id, len, rest, build, moves, head }: SceneOptions) {
 
   useGSAP(
     () => {
+      // The first thing that runs on the page. Everything after it may ask how large the screen is.
+      measureViewport()
       const el = ref.current!
       const release = director.register(id, el, len, rest)
       const q = (selector: string) => {

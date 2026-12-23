@@ -1,11 +1,14 @@
 .sky {
   z-index: var(--z-sky);
+  pointer-events: none;
 }
 .city {
   z-index: var(--z-city);
   pointer-events: none;
 }
 .air {
+  /* Covers the links of the last project. */
+  pointer-events: auto;
   position: absolute;
   inset: 0;
   background: var(--ivory);

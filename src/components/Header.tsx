@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { nav } from '@/config/site'
 import { director } from '@/engine/director'
 import { ink } from '@/engine/ink'
@@ -14,7 +14,7 @@ export function Header() {
   const home = usePathname() === '/'
   const ref = useRef<HTMLElement>(null)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const header = ref.current!
     const items = [...header.querySelectorAll<HTMLElement>('[data-nav]')]
     const [name, list] = [header.querySelector<HTMLElement>('[data-name]')!, header.querySelector<HTMLElement>('nav')!]

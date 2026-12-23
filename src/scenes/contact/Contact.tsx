@@ -82,16 +82,17 @@ export function Contact() {
       collapse.kill()
       const back = { k: state.k }
       const from = place()
+      const spread: typeof dot.override = (track) => blend(track, from, back.k, { ease: ease.linear })
       gsap.to(back, {
         k: 0,
         duration: 0.7,
         ease: 'power3.inOut',
         onComplete: () => {
-          dot.override = null
+          if (dot.override === spread) dot.override = null
           stage.finale = false
         },
       })
-      dot.override = (track) => blend(track, from, back.k, { ease: ease.linear })
+      dot.override = spread
     }
   }, [status])
 

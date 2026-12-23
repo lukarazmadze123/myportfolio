@@ -1,0 +1,33 @@
+.lost {
+  min-height: 100svh;
+  padding: calc(var(--margin) + 72px) var(--margin) calc(var(--margin) * 1.4);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 48px;
+}
+.title {
+  font-size: 19.6vw;
+  line-height: 0.84;
+  letter-spacing: -0.03em;
+  margin-left: -0.03em;
+}
+.whole {
+  white-space: nowrap;
+}
+.text {
+  align-self: flex-end;
+  width: min(100%, 27em);
+  display: grid;
+  justify-items: start;
+  gap: 1.5em;
+}
+
+@media (max-width: 899px) {
+  .title {
+    font-size: 26vw;
+  }
+  .text {
+    align-self: flex-start;
+  }
+}

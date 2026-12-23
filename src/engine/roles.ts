@@ -51,7 +51,7 @@ export function orbit(angle: number, radius: number, y: number, size: number): P
   const room = (p.x > middle ? viewport.w - middle : middle) - size - 10
   const squeeze = Math.min(1, room / (radius * headUnit()))
   // On a phone his hair reaches the edges of the screen, so there it never goes behind him at all.
-  return { x: middle + (p.x - middle) * squeeze, y: p.y, r, front: viewport.mobile || Math.cos(angle) > -0.02 }
+  return { x: clamp(middle + (p.x - middle) * squeeze, r + 8, viewport.w - r - 8), y: p.y, r, front: viewport.mobile || Math.cos(angle) > -0.02 }
 }
 
 /** The dot as the full stop of a sentence on the page, sliding along with its line. */

@@ -1,11 +1,12 @@
-import { useEffect, type RefObject } from 'react'
+import { useLayoutEffect, type RefObject } from 'react'
 import { director } from './director'
 import { blend, dot, type Pose } from './dot'
 import { ink } from './ink'
 import { getLenis, onTick, remeasure } from './loop'
 import { ease, unlerp } from './math'
+import { aim } from './navigate'
 import { stage } from './stage'
-import { viewport } from './viewport'
+import { measureViewport, viewport } from './viewport'
 
 /**
  * On quiet pages the dot is a full stop that reads along: it finishes one heading,
@@ -13,7 +14,9 @@ import { viewport } from './viewport'
  * Marks its places with `[data-stop]`; parts with their own colours carry `data-ink`.
  */
 export function useStops(ref: RefObject<HTMLElement | null>, color: string) {
-  useEffect(() => {
+  // Before the paint and in the same step in which the old page goes, or the dot would hang in the air in between.
+  useLayoutEffect(() => {
+    measureViewport()
     if (viewport.reduced) return
     const root = ref.current!
     let stops: { x: number; y: number; r: number }[] = []
@@ -46,6 +49,7 @@ export function useStops(ref: RefObject<HTMLElement | null>, color: string) {
     stage.away = true
     ink.base = color
     getLenis()?.scrollTo(window.scrollY, { immediate: true, force: true })
+    if (dot.placed) aim()
     dot.glide(dot.placed ? 0.85 : 1.1)
     const unwatch = director.onMeasure(measure)
     remeasure()

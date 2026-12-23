@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, ViewTransition, type CSSProperties, type ReactNode } from 'react'
+import { useLayoutEffect, ViewTransition, type CSSProperties, type ReactNode } from 'react'
 import { worldVars, type Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
@@ -44,16 +44,22 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
     len,
     rest,
     build(ctx) {
-      const { tl, all } = ctx
+      const { tl, all, q } = ctx
       const lines = all('[data-copy] > *')
-      tl.fromTo(lines, { yPercent: 40, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.16, stagger: 0.035, ease: 'power2.out' }, copy[0])
-      if (copy[1] < len) tl.to(lines, { yPercent: -30, autoAlpha: 0, duration: 0.14, stagger: 0.02, ease: 'power1.in' }, copy[1])
+      // Faded text keeps its place for keyboards and screen readers, only the pointer has to miss it.
+      const link = q('[data-copy] a')
+      tl.fromTo(lines, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.16, stagger: 0.035, ease: 'power2.out' }, copy[0])
+      tl.fromTo(link, { pointerEvents: 'none' }, { pointerEvents: 'auto', duration: 0.001 }, copy[0] + 0.14)
+      if (copy[1] < len) {
+        tl.to(lines, { yPercent: -30, opacity: 0, duration: 0.14, stagger: 0.02, ease: 'power1.in' }, copy[1])
+        tl.to(link, { pointerEvents: 'none', duration: 0.001 }, copy[1] + 0.06)
+      }
       build?.(ctx)
     },
     moves,
   })
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     if (viewport.reduced) return composeStill(el, () => frame?.(rest, el), still)
     const orange = el.querySelector<HTMLElement>('[data-flood]')!
@@ -69,8 +75,9 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
         state = next
         orange.style.visibility = w.full || w.out <= 0 ? 'hidden' : 'visible'
         orange.style.clipPath = `circle(${w.out.toFixed(1)}px at ${w.x.toFixed(1)}px ${w.y.toFixed(1)}px)`
-        ground.style.visibility = w.inner <= 0 ? 'hidden' : 'visible'
         ground.style.clipPath = w.full ? 'none' : `circle(${w.inner.toFixed(1)}px at ${w.x.toFixed(1)}px ${w.y.toFixed(1)}px)`
+        // Once it is open it also covers the links of the world below.
+        ground.style.pointerEvents = w.full ? 'auto' : ''
       }
       if (w.out > 0) ink.cover('#060505', { x: w.x, y: w.y, r: w.out })
       if (w.inner > 0) {

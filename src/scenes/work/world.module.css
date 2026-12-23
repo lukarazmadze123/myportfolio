@@ -50,10 +50,12 @@
   position: static;
 }
 
-/* Closed until the dot opens it. */
-:global(html.motion) .flood,
-:global(html.motion) .ground {
+/* Closed until the dot opens it. Clipped, not hidden, so that its link can still be reached with the keyboard. */
+:global(html.motion) .flood {
   visibility: hidden;
+}
+:global(html.motion) .ground {
+  clip-path: circle(0);
 }
 
 /* The copy of a project: name, what it is, what Luka did, where to read more. */
@@ -68,8 +70,10 @@
 .name {
   font-size: clamp(56px, 8.4vw, 168px);
   line-height: 0.9;
-  letter-spacing: -0.025em;
-  margin-left: -0.03em;
+  letter-spacing: -0.03em;
+  margin-left: -0.035em;
+  /* As wide as the word, or it would change its size at the start of its way to the case study. */
+  width: fit-content;
 }
 .long .name {
   font-size: clamp(48px, 5.9vw, 118px);

@@ -8,8 +8,14 @@ const SCENES: Record<Project['scene'], React.ComponentType<{ project: Project }>
 
 /** One world per project, in the order of the projects file. */
 export function Work() {
-  return projects.map((project) => {
-    const Scene = SCENES[project.scene]
-    return <Scene key={project.slug} project={project} />
-  })
+  return (
+    <>
+      {/* "#work" has to lead somewhere without JavaScript too. */}
+      <div id="work" />
+      {projects.map((project) => {
+        const Scene = SCENES[project.scene]
+        return <Scene key={project.slug} project={project} />
+      })}
+    </>
+  )
 }

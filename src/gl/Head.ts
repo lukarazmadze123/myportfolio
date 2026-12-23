@@ -78,6 +78,8 @@ export class Head {
   private readonly shadowTarget: THREE.WebGLRenderTarget
   private readonly portraitTarget: THREE.WebGLRenderTarget
   private readonly surface: THREE.Mesh
+  /** The same stone in an eighth of the triangles, for passes nobody sees up close. */
+  private readonly sketch: THREE.Mesh
   private readonly veil: THREE.Mesh
   private readonly cage: THREE.Mesh
   private readonly letters: THREE.Mesh
@@ -93,6 +95,7 @@ export class Head {
   private chosen: Uint32Array
   private readonly family: string
   private shadowKey = ''
+  private lastLook = ''
 
   constructor(
     private readonly parts: Parts,
@@ -137,6 +140,11 @@ export class Head {
     })
     const depthOnly = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: depthVertex, fragmentShader: depthFragment, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 })
     const lampView = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: depthVertex, fragmentShader: lampFragment, side: THREE.DoubleSide })
+
+    const plain = new THREE.BufferGeometry()
+    for (const [name, attribute] of Object.entries(parts.surface.attributes)) plain.setAttribute(name, attribute)
+    plain.setIndex(new THREE.BufferAttribute(parts.points, 1))
+    this.sketch = new THREE.Mesh(plain, this.marble)
 
     this.surface = new THREE.Mesh(parts.surface, this.marble)
     this.veil = new THREE.Mesh(parts.surface, depthOnly)
@@ -207,9 +215,9 @@ export class Head {
 
     this.pivot.rotation.order = 'YXZ'
     this.shadowPivot.rotation.order = 'YXZ'
-    this.pivot.add(this.surface, this.veil, this.cage, this.letters)
+    this.pivot.add(this.surface, this.sketch, this.veil, this.cage, this.letters)
     this.scene.add(this.pivot)
-    this.shadowPivot.add(new THREE.Mesh(parts.surface, lampView))
+    this.shadowPivot.add(new THREE.Mesh(parts.surface.index!.count > 300_000 ? plain : parts.surface, lampView))
     this.shadowScene.add(this.shadowPivot)
     this.weave = new Weave(IVORY, this.light, this.shadowTarget.texture)
     this.scene.add(this.weave.mesh)
@@ -242,17 +250,20 @@ export class Head {
     const position = surface.getAttribute('position')
     const normal = surface.getAttribute('normal')
     const bake = surface.getAttribute('aBake')
+    const front = surface.getAttribute('aFront')
     const random = seeded(23)
     const point = new Float32Array(count * 3)
     const normals = new Float32Array(count * 3)
     const ao = new Float32Array(count)
     const seed = new Float32Array(count * 4)
     const node = new Float32Array(count)
+    const fronts = new Float32Array(count)
     for (let i = 0; i < count; i++) {
       const v = this.chosen[i]
       point.set([position.getX(v), position.getY(v), position.getZ(v)], i * 3)
       normals.set([normal.getX(v), normal.getY(v), normal.getZ(v)], i * 3)
       ao[i] = bake.getX(v)
+      fronts[i] = front.getX(v)
       seed.set([random(), random(), random(), random()], i * 4)
       node[i] = nodes.has(v) ? 1 : 0
     }
@@ -265,6 +276,7 @@ export class Head {
     add('aAo', ao, 1)
     add('aSeed', seed, 4)
     add('aNode', node, 1)
+    add('aFront', fronts, 1)
     add('aSlot', new Float32Array(count * 2), 2)
     add('aRow', new Float32Array(count), 1)
     add('aUv', new Float32Array(count * 4), 4)
@@ -341,6 +353,7 @@ export class Head {
     const { surface, cage } = this.parts
     const position = surface.getAttribute('position')
     const normal = surface.getAttribute('normal')
+    const front = surface.getAttribute('aFront')
     const seen = new Set<number>()
     const edges: number[] = []
     const total = position.count
@@ -357,6 +370,7 @@ export class Head {
     const count = edges.length / 2
     const pen = new THREE.Vector3(...PEN)
     const data = { aA: new Float32Array(count * 3), aB: new Float32Array(count * 3), aNa: new Float32Array(count * 3), aNb: new Float32Array(count * 3) }
+    const fill = new Float32Array(count)
     const near = (v: number) => (position.getX(v) - pen.x) ** 2 + (position.getY(v) - pen.y) ** 2 + (position.getZ(v) - pen.z) ** 2
     for (let i = 0; i < count; i++) {
       // Strokes start at the end closer to the pen.
@@ -366,11 +380,13 @@ export class Head {
       data.aB.set([position.getX(b), position.getY(b), position.getZ(b)], i * 3)
       data.aNa.set([normal.getX(a), normal.getY(a), normal.getZ(a)], i * 3)
       data.aNb.set([normal.getX(b), normal.getY(b), normal.getZ(b)], i * 3)
+      fill[i] = (front.getY(a) + front.getY(b)) / 2
     }
     const g = new THREE.InstancedBufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0]), 3))
     g.setIndex([0, 1, 2, 0, 2, 3])
     for (const [name, array] of Object.entries(data)) g.setAttribute(name, new THREE.InstancedBufferAttribute(array, 3))
+    g.setAttribute('aFill', new THREE.InstancedBufferAttribute(fill, 1))
     g.instanceCount = count
     return g
   }
@@ -381,16 +397,16 @@ export class Head {
     this.view.value.set(viewport.w, viewport.h)
     this.camera.aspect = viewport.w / viewport.h
     this.typeset()
-    this.shadowKey = ''
+    this.shadowKey = this.lastLook = ''
   }
 
   /** Draws one hidden frame with everything switched on, so the GPU has seen it all once. */
   warm(gl: THREE.WebGLRenderer) {
     const keep = { ...head }
     Object.assign(head, { glyphs: 1, leave: 0.5, cage: 0.5, key: 1 })
-    this.render(gl, 0)
+    this.render(gl, 0, true)
     Object.assign(head, keep)
-    this.shadowKey = ''
+    this.shadowKey = this.lastLook = ''
     gl.setRenderTarget(null)
     gl.clear()
   }
@@ -399,9 +415,16 @@ export class Head {
     return head.key > 0.002 || head.glyphs > 0.002 || head.cage > 0.002
   }
 
-  render(gl: THREE.WebGLRenderer, time: number) {
+  render(gl: THREE.WebGLRenderer, time: number, again = false) {
     const { w, h } = viewport
     const s = head
+
+    this.weave.update(gl.getPixelRatio())
+    // Letters in the air never stand still. Everything else only moves when the visitor does.
+    const flying = s.glyphs > 0.002 && ((s.leave > 0 && s.leave < 1) || (s.settle > 0 && s.settle < 1))
+    const look = [w, h, gl.getPixelRatio(), this.weave.stamp, flying ? time : '', s.lamp > 0 ? `${dot.pose.x} ${dot.pose.y}` : '', ...Object.values(s)].join()
+    if (look === this.lastLook && !again) return
+    this.lastLook = look
 
     this.pivot.rotation.set(s.pitch, s.yaw, s.roll)
     this.shadowPivot.rotation.copy(this.pivot.rotation)
@@ -414,7 +437,6 @@ export class Head {
     this.eye.value.copy(this.camera.position)
 
     this.aimLamp()
-    this.weave.update(gl.getPixelRatio())
 
     const marbleShown = s.breakup < 1 || s.fill > 0
     const lettersShown = s.glyphs > 0.002
@@ -443,8 +465,8 @@ export class Head {
       const [b, f] = [u.uBreak.value, u.uFill.value]
       u.uBreak.value = 0
       u.uFill.value = 1
-      this.letters.visible = this.cage.visible = this.veil.visible = this.weave.mesh.visible = false
-      this.surface.visible = true
+      this.letters.visible = this.cage.visible = this.veil.visible = this.weave.mesh.visible = this.surface.visible = false
+      this.sketch.visible = true
       gl.setRenderTarget(this.portraitTarget)
       gl.clear(true, true, false)
       gl.render(this.scene, this.camera)
@@ -452,6 +474,7 @@ export class Head {
       u.uFill.value = f
     }
 
+    this.sketch.visible = false
     this.surface.visible = marbleShown && s.key > 0.002
     this.veil.visible = cageShown && s.fill < 1
     this.cage.visible = cageShown
@@ -511,6 +534,7 @@ export class Head {
     this.shadowTarget.dispose()
     this.portraitTarget.dispose()
     this.parts.surface.dispose()
+    this.sketch.geometry.dispose()
     this.lettersGeometry.dispose()
     this.weave.dispose()
     this.cage.geometry.dispose()

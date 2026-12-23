@@ -31,7 +31,7 @@ export function frame(time: number) {
   director.y = lenis?.isScrolling === 'smooth' ? lenis.animatedScroll : window.scrollY
   pointer.update(dt)
   headTrack.update(director.y)
-  dot.update(director.y)
+  dot.update(director.y, dt)
   ink.begin()
   for (const phase of PHASES) for (const fn of ticks[phase]) fn(time, dt)
 }
@@ -68,6 +68,8 @@ export function startLoop() {
 
 /** Moves the page at once and brings every layer to the new position within the same frame. */
 export function jump(y: number) {
+  // On a page that has just changed Lenis still knows the height of the last one.
+  lenis?.resize()
   if (lenis) lenis.scrollTo(y, { immediate: true, force: true })
   else window.scrollTo(0, y)
   ScrollTrigger.update()

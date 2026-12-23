@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import first from '@/content/first-screen.json'
 import type { Project } from '@/content/projects'
 import { director } from '@/engine/director'
@@ -270,7 +270,7 @@ export function Prompt({ project }: { project: Project }) {
     [measure],
   )
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const again = () => {
       metrics.current = null
     }

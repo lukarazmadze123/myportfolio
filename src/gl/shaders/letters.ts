@@ -1,4 +1,4 @@
-import { DARK, FRONTS, LIGHT, NOISE } from './chunks'
+import { DARK, LIGHT, NOISE } from './chunks'
 
 /**
  * One instance is one letter of the prompt. It lives in two places at once: a point on
@@ -14,8 +14,9 @@ in vec4 aUv;
 in vec4 aBox;
 in vec4 aSeed;
 in float aNode;
+in float aFront;
+const float PI = 3.14159265;
 ${NOISE}
-${FRONTS}
 ${LIGHT}
 ${DARK}
 uniform vec2 uView;
@@ -43,7 +44,7 @@ float wave(float progress, float front, float spread) {
 }
 
 void main() {
-  float front = frontBreak(aPoint);
+  float front = aFront;
   float left = wave(uLeave, front, .46);
   float home = wave(uSettle, clamp(1. - front * .75 - aSeed.x * .25, 0., 1.), .5);
   float l = left * (1. - home);

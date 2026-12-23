@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react'
 import { director } from './director'
-import { dot } from './dot'
+import { dot, type Pose } from './dot'
 import { jump } from './loop'
 import { resolveScene } from './scenes'
 import { viewport } from './viewport'
@@ -8,6 +8,19 @@ import { viewport } from './viewport'
 type TransitionDocument = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } }
 
 let busy = false
+
+/** Whatever comes next, a scene or a page, opens as a circle around the place where the dot is now. */
+export function aim({ x, y, r }: Pose = dot.pose) {
+  const far = Math.hypot(Math.max(x, viewport.w - x), Math.max(y, viewport.h - y)) + 20
+  const { style } = document.documentElement
+  style.setProperty('--jump-x', `${x}px`)
+  style.setProperty('--jump-y', `${y}px`)
+  style.setProperty('--jump-from', `${r}px`)
+  style.setProperty('--jump-r', `${far}px`)
+}
+
+/** Where the dot becomes the ground of the next scene, both open as one, or it would cover the text on it. */
+export const merge = (on: boolean) => document.documentElement.classList.toggle('flooded', on)
 
 /**
  * Jumps straight to a scene. The new scene opens as a circle from wherever the dot is,
@@ -32,19 +45,20 @@ export function goTo(id: string, event?: MouseEvent) {
     focusScene(target.el)
     return
   }
-  const from = dot.pose
   const root = document.documentElement
-  root.style.setProperty('--jump-x', `${from.x}px`)
-  root.style.setProperty('--jump-y', `${from.y}px`)
-  root.style.setProperty('--jump-r', `${Math.hypot(Math.max(from.x, viewport.w - from.x), Math.max(from.y, viewport.h - from.y)) + 20}px`)
+  aim()
   root.classList.add('jumping')
   busy = true
   void doc
-    .startViewTransition(go)
+    .startViewTransition(() => {
+      go()
+      merge(dot.floods)
+    })
     .finished.catch(() => undefined)
     .finally(() => {
       busy = false
       root.classList.remove('jumping')
+      merge(false)
     })
   focusScene(target.el)
 }
