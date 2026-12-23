@@ -1,0 +1,72 @@
+.header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: var(--z-header);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 72px;
+  padding-inline: var(--margin);
+  color: var(--ivory);
+  pointer-events: none;
+  transition: color 0.3s;
+}
+:global(.motion) .header {
+  position: fixed;
+}
+.header a {
+  pointer-events: auto;
+  text-decoration: none;
+}
+.name {
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 23px;
+  letter-spacing: -0.01em;
+  padding-block: 10px;
+}
+.list {
+  display: flex;
+  gap: clamp(18px, 2.6vw, 40px);
+}
+.item {
+  position: relative;
+  display: block;
+  padding-block: 12px;
+  font-size: var(--small);
+  font-weight: 500;
+}
+.item::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 8px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.35s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.item:hover::after,
+.item[aria-current]::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+@media (max-width: 899px) {
+  .header {
+    height: 60px;
+  }
+  .surname {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .list {
+    gap: 18px;
+  }
+  .item {
+    font-size: 15px;
+  }
+}

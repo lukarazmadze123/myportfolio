@@ -1,0 +1,266 @@
+@font-face {
+  font-family: 'Noto Serif Georgian';
+  src: url('../fonts/NotoSerifGeorgian.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+10A0-10FF, U+1C90-1CBA, U+1CBD-1CBF, U+2D00-2D2F;
+}
+@font-face {
+  font-family: 'Noto Sans Georgian';
+  src: url('../fonts/NotoSansGeorgian.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+10A0-10FF, U+1C90-1CBA, U+1CBD-1CBF, U+2D00-2D2F;
+}
+
+:root {
+  --black: #060505;
+  --ivory: #efe8dc;
+  --orange: #ff5a12;
+  --stone: #8f877d;
+
+  --display: var(--font-boska), 'Noto Serif Georgian', Georgia, serif;
+  --text: var(--font-switzer), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
+
+  --margin: clamp(20px, 2.78vw, 56px);
+  --body: clamp(17px, 1.32vw, 21px);
+  --small: clamp(15px, 1.06vw, 17px);
+
+  /* Layers. The dot moves between the two dot layers, everything else stays put. */
+  --z-back: 10;
+  --z-dot-back: 20;
+  --z-canvas: 30;
+  --z-front: 35;
+  --z-world: 40;
+  --z-sky: 48;
+  --z-dot: 50;
+  --z-city: 55;
+  --z-contact: 60;
+  --z-header: 70;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background: var(--black);
+  color: var(--ivory);
+  font-family: var(--text);
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  scrollbar-color: #3a3530 var(--black);
+}
+
+body {
+  min-height: 100svh;
+  overflow-x: clip;
+  font-size: var(--body);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+img,
+svg,
+canvas {
+  display: block;
+}
+
+::selection {
+  background: var(--orange);
+  color: var(--black);
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+  border-radius: 1px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.button {
+  display: inline-block;
+  padding: 0.86em 1.5em 0.9em;
+  background: var(--ivory);
+  color: var(--black);
+  font-weight: 500;
+  font-size: var(--small);
+  line-height: 1.2;
+  text-decoration: none;
+  border: 0;
+  cursor: pointer;
+  transition: background-color 0.25s, color 0.25s;
+}
+.button:hover {
+  background: #fff;
+}
+.link {
+  display: inline-block;
+  padding-block: 0.6em;
+  font-weight: 500;
+  font-size: var(--small);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.42em;
+  transition: text-underline-offset 0.25s;
+}
+.link:hover {
+  text-underline-offset: 0.26em;
+}
+
+/* ---------------------------------------------------------------- scenes */
+
+/* Without motion (no JS, or reduced motion) every scene is a composed still in normal flow. */
+.scene {
+  position: relative;
+}
+.stage {
+  position: relative;
+  min-height: 100svh;
+}
+
+/* With motion each scene is a tall section and its stages stay pinned while it passes.
+   `--lap` is how many screens it shares with the scene before it. */
+.motion .scene {
+  height: calc((1 + var(--len)) * 100lvh);
+  margin-top: calc((1 + var(--lap, 0)) * -100lvh);
+}
+.motion .scene:first-of-type {
+  margin-top: 0;
+}
+.motion .stage {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  min-height: 0;
+  overflow: clip;
+}
+.motion .stage + .stage {
+  margin-top: -100lvh;
+}
+
+@media (max-width: 899px) {
+  .motion .scene {
+    height: calc((1 + var(--len-m, var(--len))) * 100lvh);
+    margin-top: calc((1 + var(--lap-m, var(--lap, 0))) * -100lvh);
+  }
+}
+
+.canvas {
+  display: none;
+}
+.motion .canvas {
+  display: block;
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 100vw;
+  height: 100lvh;
+  z-index: var(--z-canvas);
+  pointer-events: none;
+}
+
+.dot,
+.ring {
+  display: none;
+}
+.motion .ring {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  border: 1px solid var(--stone);
+  border-radius: 50%;
+  z-index: var(--z-dot);
+  pointer-events: none;
+  visibility: hidden;
+}
+.motion .dot {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: var(--orange);
+  z-index: var(--z-dot);
+  pointer-events: none;
+  contain: strict;
+}
+
+[data-scene]:focus {
+  outline: none;
+}
+
+/* ---------------------------------------------------------------- jumps */
+
+.dot {
+  view-transition-name: dot;
+}
+::view-transition {
+  pointer-events: none;
+}
+.jumping::view-transition-old(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+.jumping::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: open 0.85s cubic-bezier(0.65, 0, 0.2, 1) both;
+}
+::view-transition-group(dot) {
+  animation-duration: 0.85s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
+}
+@keyframes open {
+  from {
+    clip-path: circle(0 at var(--jump-x) var(--jump-y));
+  }
+  to {
+    clip-path: circle(var(--jump-r) at var(--jump-x) var(--jump-y));
+  }
+}

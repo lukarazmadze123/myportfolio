@@ -1,0 +1,73 @@
+.stage {
+  z-index: var(--z-front);
+  pointer-events: none;
+}
+.guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.guides circle,
+.guides line {
+  fill: none;
+  stroke: var(--ivory);
+  stroke-width: 1;
+  stroke-opacity: 0.95;
+}
+
+.text {
+  --size: clamp(40px, 5.5vw, 104px);
+  position: absolute;
+  left: var(--margin);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(46vw, 9.2em * 5.5);
+}
+.title,
+.item h3 {
+  font-size: var(--size);
+  line-height: 1.02;
+  text-wrap: nowrap;
+}
+.title > .mask {
+  display: block;
+}
+.mask {
+  overflow: clip;
+  /* Room for descenders inside the mask, without moving the lines apart. */
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+.mask > span {
+  display: block;
+}
+
+:global(.motion) .list {
+  display: grid;
+  margin-top: calc(var(--size) * -1.02);
+}
+:global(.motion) .item {
+  grid-area: 1 / 1;
+}
+.item p {
+  font-size: clamp(18px, 1.6vw, 26px);
+  line-height: 1.4;
+  margin-top: 0.9em;
+  max-width: 24em;
+}
+
+@media (max-width: 899px) {
+  .text {
+    --size: 11.2vw;
+    top: auto;
+    bottom: 56px;
+    right: var(--margin);
+    width: auto;
+    transform: none;
+  }
+  .item p {
+    margin-top: 0.6em;
+  }
+}

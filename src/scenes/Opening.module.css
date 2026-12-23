@@ -1,0 +1,97 @@
+.back {
+  z-index: var(--z-back);
+}
+.front {
+  z-index: var(--z-front);
+  pointer-events: none;
+}
+
+.headline {
+  --size: min(18.4vw, 27.5svh);
+  position: absolute;
+  top: calc(64px + 2.4svh);
+  left: calc(var(--margin) - 0.035em);
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: var(--size);
+  line-height: 0.845;
+  letter-spacing: 0;
+  white-space: nowrap;
+  font-kerning: none;
+}
+.line {
+  display: block;
+}
+.word {
+  display: inline-block;
+}
+.word + .word {
+  margin-left: 0.235em;
+}
+.char {
+  display: inline-block;
+}
+/* Sits on the baseline and says where it is. */
+.base {
+  display: inline-block;
+  width: 0;
+  height: 0;
+}
+/* These letters are drawn between his curls now. The text itself stays here. */
+.lit [data-woven] {
+  visibility: hidden;
+}
+
+/* The place the dot belongs to: the period of Boska Medium, measured from the font. */
+.period {
+  display: inline-block;
+  position: relative;
+  width: 0.1055em;
+  height: 0.1055em;
+  margin-left: 0.031em;
+  vertical-align: -0.01em;
+  border-radius: 50%;
+}
+
+.foot {
+  position: absolute;
+  left: var(--margin);
+  bottom: clamp(24px, 4.4svh, 44px);
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(32px, 4vw, 72px);
+}
+.copy {
+  width: min(31em, 38vw);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+@media (max-width: 899px) {
+  .headline {
+    --size: min(21.9vw, 13.2svh);
+    top: 72px;
+    line-height: 0.86;
+  }
+  .line[data-line='0'] .word {
+    display: block;
+    margin-left: 0;
+  }
+  .foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 18px;
+    right: var(--margin);
+    bottom: 28px;
+  }
+  .copy {
+    width: auto;
+    font-size: 16px;
+    line-height: 1.42;
+  }
+}

@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+
+# build output
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment
+.env*
+!.env.example
+
+# logs
+*.log
+logs/
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# test screenshots and scratch
+/test-shots/
+/.shots/
+/playwright-report/
+/test-results/
+/.lighthouse/
+
+# raw model sources (large; see README for where to get them)
+/public/models/source/
+/assets-src/
+
+# Fontshare fonts may be self-hosted but not redistributed; scripts/fetch-fonts.mjs gets them
+/src/fonts/Boska-Variable.woff2
+/src/fonts/Switzer-Variable.woff2
