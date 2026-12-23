@@ -3,6 +3,7 @@
  * down and back up, and checks that promise on what is really on the screen:
  *
  *   - some of the dot can be seen at every moment
+ *   - there is only one: what grows into the next world grows around it
  *   - the dot never jumps between two neighbouring positions
  *   - on the way up it is exactly where it was on the way down
  *   - the header can be read on everything it passes over
@@ -45,6 +46,16 @@ async function walk(name) {
   const { width: w, height: h } = DEVICES[name].viewport
   const limit = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)
   const count = Math.ceil(limit / (h * step))
+
+  const late = await page.evaluate(() => {
+    const { director, dot } = window.__stage
+    const scenes = [...director.scenes.values()].sort((a, b) => a.start - b.start)
+    return scenes.slice(0, -1).flatMap(({ id }, i) => {
+      const over = Math.max(...dot.moves.filter((m) => m.scene === id).map((m) => m.b)) - scenes[i + 1].start
+      return over > 2 ? [`${id} still moves the dot ${over.toFixed()} px after ${scenes[i + 1].id} has begun`] : []
+    })
+  })
+  late.forEach(say)
   const at = (i) => Math.min(limit, i * h * step)
   const go = (y) =>
     page.evaluate((to) => {
@@ -54,7 +65,12 @@ async function walk(name) {
       const scene = director.current()?.id
       // What the header is changing to, not where its short fade is right now.
       const rgb = (hex) => [1, 3, 5].map((i) => parseInt((hex || '#efe8dc').slice(i, i + 2), 16))
-      return { x, y, r, ink: { name: rgb(ink.name), nav: rgb(ink.nav) }, where: `${scene} ${director.time(scene).toFixed(2)}` }
+      // The circle the next world comes in has to keep the dot inside.
+      const twins = [...document.querySelectorAll('[data-flood]')].filter((el) => {
+        const [out, cx, cy] = (el.style.visibility !== 'hidden' && el.style.clipPath.match(/[\d.-]+/g)?.map(Number)) || []
+        return out > 0 && Math.hypot(cx - x, cy - y) + r > out + 2
+      })
+      return { x, y, r, twins: twins.length, ink: { name: rgb(ink.name), nav: rgb(ink.nav) }, where: `${scene} ${director.time(scene).toFixed(2)}` }
     }, y)
 
   const down = []
@@ -83,6 +99,9 @@ async function walk(name) {
   const hidden = down.filter((p) => p.orange < Math.min(12, Math.PI * p.r * p.r * 0.3))
   for (const p of hidden.slice(0, 12)) say(`no dot at ${p.where} (x ${p.x.toFixed()}, y ${p.y.toFixed()}, r ${p.r.toFixed(1)}, ${p.orange} px)`)
 
+  const double = down.filter((p) => p.twins)
+  for (const p of double.slice(0, 8)) say(`two dots at ${p.where}`)
+
   // A step may be long when the dot is thrown, but it cannot cross half the screen.
   const steps = down.slice(1).map((p, i) => ({ where: `${down[i].where} to ${p.where}`, far: Math.max(0, Math.hypot(p.x - down[i].x, p.y - down[i].y) - Math.max(p.r, down[i].r)) / Math.hypot(w, h) }))
   steps.sort((a, b) => b.far - a.far)
@@ -101,9 +120,9 @@ async function walk(name) {
   const long = faint.filter((p) => down[down.indexOf(p) + 1]?.contrast < 4.5)
   for (const p of long.slice(0, 10)) say(`header (${p.half}) hard to read at ${p.where}: ${p.contrast.toFixed(1)} to 1`)
 
-  bad += hidden.length + jumps.length + (off > 1 ? 1 : 0) + long.length
+  bad += late.length + hidden.length + double.length + jumps.length + (off > 1 ? 1 : 0) + long.length
   say(`${count + 1} positions over ${(limit / h).toFixed(1)} screens`)
-  say(`dot in sight: ${down.length - hidden.length} of ${down.length}. Longest step: ${(steps[0].far * 100).toFixed()}% of the screen (${steps[0].where})`)
+  say(`dot in sight: ${down.length - hidden.length} of ${down.length}, only one: ${down.length - double.length} of ${down.length}. Longest step: ${(steps[0].far * 100).toFixed()}% of the screen (${steps[0].where})`)
   say(`way back differs by at most ${off.toFixed(2)} px${off > 1 ? ` at ${worst}` : ''}. Header readable in ${down.length - faint.length} of ${down.length}`)
   await browser.close()
   return { lines, bad }

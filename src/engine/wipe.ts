@@ -12,6 +12,11 @@ export interface WipeTiming {
 
 /** Screens the next world shares with the one before it. The flood has to be complete by then. */
 export const LAP = 0.6
+/**
+ * The same moment on a phone, where a scene takes about three quarters of the way. With more than this
+ * the next world would begin while the last one is still moving the dot, and there would be two of them.
+ */
+export const LAP_PHONE = 0.45
 export const WIPE: WipeTiming = { flood: [0, 0.56], open: [0.2, 0.74] }
 
 /**

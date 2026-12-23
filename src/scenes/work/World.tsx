@@ -11,7 +11,7 @@ import { rehearse } from '@/engine/rehearse'
 import { composeStill } from '@/engine/still'
 import { useScene, type SceneContext } from '@/engine/useScene'
 import { viewport } from '@/engine/viewport'
-import { LAP, WIPE, wipe, type WipeTiming } from '@/engine/wipe'
+import { LAP, LAP_PHONE, WIPE, wipe, type WipeTiming } from '@/engine/wipe'
 import css from './world.module.css'
 
 export const sceneId = (project: Project) => `work-${project.slug}`
@@ -106,7 +106,7 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
       id={id}
       data-scene={id}
       ref={ref}
-      style={{ '--len': len, '--len-m': lenMobile, '--lap': LAP, ...worldVars(project) } as CSSProperties}
+      style={{ '--len': len, '--len-m': lenMobile, '--lap': LAP, '--lap-m': LAP_PHONE, ...worldVars(project) } as CSSProperties}
     >
       <div className={`stage ${css.stage}`}>
         <div className={css.flood} data-flood>

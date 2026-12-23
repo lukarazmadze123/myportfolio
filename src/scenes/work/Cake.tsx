@@ -14,7 +14,7 @@ import css from './Cake.module.css'
 import { sceneId, World } from './World'
 import world from './world.module.css'
 
-const LEN = 3.92
+const LEN = 3.96
 const HARD = [0.95, 1.5, 2.26, 2.36, 2.7]
 const TIMING: WipeTiming = { flood: [0, 0.5], open: [0.66, 1.06] }
 
@@ -34,8 +34,9 @@ const FLATTEN = [1.8, 2.08] as const
 const DROP = { from: 2.16, to: 2.32 }
 const PAGE_OUT = [2.16, 2.54] as const
 const RIVER = [2.2, 2.62] as const
-const ZOOM = [2.8, 3.04] as const
-const HOPS = geo.city.districts.map((_, i) => (i < 8 ? DROP.to + i * 0.066 : 3.0 + (i - 8) * 0.125))
+const ZOOM = [2.8, 3.02] as const
+/** When each branch lights up. The last one lies at the other end of the map, so the way there takes longer. */
+const HOPS = geo.city.districts.map((_, i) => (i < 8 ? DROP.to + i * 0.066 : [2.97, 3.06, 3.32][i - 8]))
 
 /* ------------------------------------------------------------------ geometry */
 
