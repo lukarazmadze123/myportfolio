@@ -15,7 +15,7 @@
     "model": "node scripts/build-model.mjs",
     "stills": "node scripts/stills.mjs",
     "todos": "node scripts/todos.mjs",
-    "check": "node scripts/check-dot.mjs && node scripts/check-nav.mjs && node scripts/check-nav.mjs --mobile"
+    "check": "node scripts/check-dot.mjs && node scripts/check-nav.mjs && node scripts/check-nav.mjs --mobile && node scripts/check-rest.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

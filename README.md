@@ -74,7 +74,7 @@ Add one object to `projects` in `src/content/projects.ts`. That is all: the proj
 
 `generic` is a finished scene for any project: the dot pulls the screenshots up one after another and stays in the last one as the pin. It shows up to four.
 
-A project with a story of its own gets its own component. Write it next to `Cake.tsx`, `Journey.tsx` and `Prompt.tsx` in `src/scenes/work`, wrap it in `<World>`, and add its name to `SCENES` in `Work.tsx` and to `scene` in `projects.ts`. `Wall.tsx` is the shortest one to learn from: `frame` draws one moment, `moves` tells the dot where to go.
+A project with a story of its own gets its own component. Write it next to `Cake.tsx`, `Journey.tsx` and `Prompt.tsx` in `src/scenes/work`, wrap it in `<World>`, and add its name to `SCENES` in `Work.tsx` and to `scene` in `projects.ts`. `Wall.tsx` is the shortest one to learn from: `frame` draws one moment, `moves` tells the dot where to go, `manner` says how the lines of text arrive (`rise`, `fall` or `print`).
 
 ## Screenshots
 
@@ -117,9 +117,10 @@ These drive the Chrome that is installed on your computer. Run them against the 
 
 | Command | What it checks |
 | --- | --- |
-| `npm run check` | The dot and the ways around the site, the next two together |
+| `npm run check` | The dot, the ways around the site and the page at rest, the next three together |
 | `node scripts/check-dot.mjs` | Scrolls down and back up: the dot is always there, there is only one, it never jumps, the header stays readable |
 | `node scripts/check-nav.mjs [--mobile]` | Links, header, back button, shared links, reload, keyboard |
+| `node scripts/check-rest.mjs [--mobile]` | Stops in many places and counts what is still drawn while nobody scrolls |
 | `node scripts/check-form.mjs [--mobile]` | Every state of the form with a fake Web3Forms. Nothing is sent. Needs any text as the key in `.env.local` |
 | `node scripts/check-speed.mjs [--mobile] [--cpu 2]` | Counts frames, scene by scene |
 | `node scripts/shots.mjs tortini:1.2,2.1 --both` | Screenshots of any moment, in screens from the start of a scene |
@@ -140,6 +141,8 @@ scripts            building the model and the maps, photographs, checks
 - **Scenes** are tall sections with pinned stages. `engine/director.ts` turns the scroll position into the time of a scene, measured in screens. Neighbouring worlds overlap, so one opens while the other is still there.
 - **The dot** is one element. Each scene adds moves to one track (`engine/dot.ts`), and a move starts wherever the last one ended. Nothing can make it teleport.
 - **David** is one geometry. A handful of numbers in `engine/head.ts` decide how much of him is words, lines and marble, and the shaders in `gl/shaders` do the rest.
+- **Text** never fades up. Every world brings its lines from behind an edge in its own manner (`engine/lines.ts`).
+- **At rest** nothing is drawn. The loop only touches the scenes when the scroll, the dot, the window or the light has changed. Whatever else changes a scene has to call `stir()` (`engine/loop.ts`).
 - **Two compositions.** Screens that are taller than wide get their own layout and shorter scenes, not a smaller desktop.
 - **Weak devices** get a lighter model, fewer letters and fewer pixels, chosen in `gl/quality.ts` and corrected while the site runs. WebGL stops as soon as David is out of sight.
 - **Without motion** (reduced motion, no WebGL, no JavaScript) every scene is a composed picture on a normal page. Nothing is pinned or tied to the scroll.
