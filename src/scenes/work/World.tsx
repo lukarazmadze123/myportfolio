@@ -6,6 +6,7 @@ import { worldVars, type Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { ink, ORANGE } from '@/engine/ink'
+import { bring, type Manner } from '@/engine/lines'
 import { onTick } from '@/engine/loop'
 import { rehearse } from '@/engine/rehearse'
 import { composeStill } from '@/engine/still'
@@ -25,8 +26,9 @@ export interface WorldProps {
   timing?: WipeTiming
   /** Shown on the orange itself, before the world opens. */
   flood?: ReactNode
-  /** When the copy arrives and leaves. */
+  /** When the copy arrives and leaves, and how. */
   copy: [number, number]
+  manner?: Manner
   build?: (ctx: SceneContext) => void
   moves?: (ctx: Omit<SceneContext, 'tl'>) => DotMove[]
   /** Runs every frame while the scene is on, with its time in screens. */
@@ -40,7 +42,7 @@ export interface WorldProps {
   children: ReactNode
 }
 
-export function World({ project, len, lenMobile, rest, timing = WIPE, flood, copy, build, moves, frame, hard, still, place = '', children }: WorldProps) {
+export function World({ project, len, lenMobile, rest, timing = WIPE, flood, copy, manner, build, moves, frame, hard, still, place = '', children }: WorldProps) {
   const id = sceneId(project)
   const ref = useScene({
     id,
@@ -48,20 +50,13 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
     rest,
     build(ctx) {
       const { tl, all, q } = ctx
-      const lines = all('[data-copy] > *')
       // Faded text keeps its place for keyboards and screen readers, only the pointer has to miss it.
       const link = q('[data-copy] a')
-      // One tween for each line: with `stagger` all but the first forget their start when the page is measured again.
-      lines.forEach((line, i) =>
-        tl.fromTo(line, { yPercent: 40, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.16, ease: 'power2.out' }, copy[0] + i * 0.035),
-      )
+      bring(tl, { parts: all('[data-copy] > *'), text: q('[data-summary]'), manner, at: copy[0], leave: copy[1] < len ? copy[1] : undefined })
       tl.fromTo(link, { pointerEvents: 'none' }, { pointerEvents: 'auto', duration: 0.001 }, copy[0] + 0.14)
       // Not before the world is open: a hairline under the edge of the circle stops the picture for a moment.
       tl.fromTo(link, { '--line': 0 }, { '--line': 1, duration: 0.16, ease: 'power2.inOut' }, copy[0] + 0.13)
-      if (copy[1] < len) {
-        tl.to(lines, { yPercent: -30, opacity: 0, duration: 0.14, stagger: 0.02, ease: 'power1.in' }, copy[1])
-        tl.to(link, { pointerEvents: 'none', duration: 0.001 }, copy[1] + 0.06)
-      }
+      if (copy[1] < len) tl.to(link, { pointerEvents: 'none', duration: 0.001 }, copy[1] + 0.06)
       build?.(ctx)
     },
     moves,
@@ -117,7 +112,9 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
             <ViewTransition name={`name-${project.slug}`} share="morph" default="none">
               <h3 className={css.name}>{project.name}</h3>
             </ViewTransition>
-            <p className={css.summary}>{project.summary}</p>
+            <p className={css.summary} data-summary>
+              {project.summary}
+            </p>
             <p className={css.role}>{project.role}</p>
             <p className={css.more}>
               <Link

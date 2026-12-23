@@ -379,6 +379,7 @@ export function Prompt({ project }: { project: Project }) {
       lenMobile={2.9}
       rest={REST}
       copy={[0.66, 1.92]}
+      manner="print"
       moves={moves}
       frame={frame}
       hard={HARD}

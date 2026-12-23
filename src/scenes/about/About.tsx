@@ -6,6 +6,7 @@ import { projects } from '@/content/projects'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
 import { ink, NIGHT, ORANGE } from '@/engine/ink'
+import { bring } from '@/engine/lines'
 import { onTick } from '@/engine/loop'
 import { ease, unlerp } from '@/engine/math'
 import { rehearse } from '@/engine/rehearse'
@@ -29,12 +30,11 @@ export function About() {
     len: LEN,
     rest: REST,
     build({ tl, all, q }) {
-      // The sentence is built from both banks and meets in the middle.
+      // The sentence is built like a bridge: its halves start from both banks and meet in the middle.
       const [left, right] = all('[data-half]')
-      tl.fromTo(left, { xPercent: -46 }, { xPercent: 0, duration: 0.5, ease: 'power3.out' }, 0.72)
-      tl.fromTo(right, { xPercent: 46 }, { xPercent: 0, duration: 0.5, ease: 'power3.out' }, 0.72)
-      tl.fromTo([left, right], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.16 }, 0.74)
-      tl.fromTo(q('[data-copy]'), { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.16 }, 1.12)
+      tl.fromTo(left, { xPercent: -106 }, { xPercent: 0, duration: 0.52, ease: 'power3.out' }, 0.7)
+      tl.fromTo(right, { xPercent: 106 }, { xPercent: 0, duration: 0.52, ease: 'power3.out' }, 0.7)
+      bring(tl, { parts: [q('[data-copy]')], text: q('[data-copy]'), at: 1.08 })
     },
     moves: () => [
       { scene: 'about', from: 0.02, to: 0.3, pose: moon, ease: ease.outQuad, arc: -0.2 },

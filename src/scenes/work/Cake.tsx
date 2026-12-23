@@ -322,6 +322,7 @@ export function Cake({ project }: { project: Project }) {
       rest={1.77}
       timing={TIMING}
       copy={[1.02, LEN]}
+      manner="fall"
       place={css.sheet}
       moves={dotMoves}
       frame={frame}

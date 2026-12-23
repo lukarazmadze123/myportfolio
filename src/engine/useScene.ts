@@ -2,7 +2,6 @@
 
 import { useRef } from 'react'
 import { gsap } from 'gsap'
-import { DrawSVGPlugin } from 'gsap/DrawSVGPlugin'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useGSAP } from '@gsap/react'
 import { director } from './director'
@@ -11,7 +10,7 @@ import { headTrack, type HeadCue } from './head'
 import { remeasure } from './loop'
 import { measureViewport, TALL, viewport } from './viewport'
 
-gsap.registerPlugin(ScrollTrigger, DrawSVGPlugin, useGSAP)
+gsap.registerPlugin(ScrollTrigger, useGSAP)
 
 export interface SceneContext {
   el: HTMLElement
