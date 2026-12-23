@@ -57,7 +57,7 @@ Add one object to `projects` in `src/content/projects.ts`. That is all: the proj
   url: 'https://example.com',
   screens: [
     { title: 'Home', alt: 'My Project home page', src: 'home.jpg' },
-    { title: 'Detail', alt: 'My Project detail page' },
+    { title: 'Detail', alt: 'My Project detail page', words: 'What it says until there is a picture' },
   ],
   study: {
     problem: ['Why it was needed.'],
@@ -67,7 +67,8 @@ Add one object to `projects` in `src/content/projects.ts`. That is all: the proj
 },
 ```
 
-- `ink` and `soft` need a contrast of at least 4.5:1 on `paper`.
+- `ink` and `soft` need a contrast of at least 4.5:1 on `paper`, and so does `paper` on `accent`.
+- `words` is what a page of type says as long as there is no screenshot. It fills the page by itself. Without it you see the title.
 - `todo('…')` marks what you do not know yet. You see it in development and in the list after the build. Visitors never see it.
 - Then take its picture for link previews: `npm run stills -- social` while `npm run dev` is running.
 
@@ -77,7 +78,7 @@ A project with a story of its own gets its own component. Write it next to `Cake
 
 ## Screenshots
 
-Put them in `public/projects/<slug>/` and write the file name into `src` of the matching entry in `screens`. Until then the site shows a typographic page that says what will be there.
+Put them in `public/projects/<slug>/` and write the file name into `src` of the matching entry in `screens`. Until then the site shows a page of type instead: the text in `words`, set as large as it fits.
 
 Every place shows the top of the picture and cuts the rest:
 

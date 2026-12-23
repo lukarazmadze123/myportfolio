@@ -14,8 +14,9 @@ export interface Screen {
   /** File in public/projects/<slug>/. Without it the site draws a typographic placeholder. */
   src?: string
   alt: string
-  /** What the placeholder says. */
   title: string
+  /** What the placeholder says until there is a picture. Without it: the title. */
+  words?: string
 }
 
 export interface Project {
@@ -27,7 +28,7 @@ export interface Project {
   role: string
   /** Which scene tells its story. `generic` works for any new project. */
   scene: 'cake' | 'journey' | 'prompt' | 'generic'
-  /** The colours of its world. `ink` has to reach 4.5:1 on `paper`. */
+  /** The colours of its world. `ink` and `soft` have to reach 4.5:1 on `paper`, and so does `paper` on `accent`. */
   world: { paper: string; ink: string; soft: string; accent: string }
   url?: string | Todo
   screens: Screen[]
@@ -37,6 +38,10 @@ export interface Project {
     result: (string | Todo)[]
   }
 }
+
+/** The way people really write to a model. It asks for this very website, and the prompt scene sorts it. */
+export const REQUEST =
+  'hey can u make me a site for my work, web developer and designer from tbilisi, dark, david in 3d, one orange dot, fast on phones, no template look pls, just the code'
 
 export const projects: Project[] = [
   {
@@ -48,9 +53,13 @@ export const projects: Project[] = [
     world: { paper: '#FAF6F0', ink: '#2B1712', soft: '#7A6156', accent: '#7A1F2B' },
     url: todo('Tortini: the address of the official site'),
     screens: [
-      { title: 'Home', alt: 'Tortini home page' },
+      { title: 'Home', alt: 'Tortini home page', words: 'ტორტინი' },
       { title: 'Cakes', alt: 'Tortini cake catalogue' },
-      { title: 'Branches', alt: 'Tortini branches page' },
+      {
+        title: 'Branches',
+        alt: 'Tortini branches page',
+        words: 'Gldani, Temka, Mukhiani, Dighomi, Saburtalo, Didube, Isani-Samgori, Varketili, Mtskheta, Dusheti, Gardabani',
+      },
     ],
     study: {
       problem: [
@@ -73,12 +82,12 @@ export const projects: Project[] = [
     summary: 'A tour and expedition platform.',
     role: 'Front-end architecture, interface design',
     scene: 'journey',
-    world: { paper: '#D8DBD5', ink: '#22292C', soft: '#4C565A', accent: '#A0603D' },
+    world: { paper: '#D8DBD5', ink: '#22292C', soft: '#4C565A', accent: '#8A5030' },
     url: todo('GeoWay: the live address, once you confirm which one is yours'),
     screens: [
-      { title: 'Home', alt: 'GeoWay Travel home page' },
-      { title: 'Tours', alt: 'GeoWay Travel tours page' },
-      { title: 'Expedition', alt: 'GeoWay Travel expedition page' },
+      { title: 'Home', alt: 'GeoWay Travel home page', words: 'Tbilisi to Gergeti' },
+      { title: 'Tours', alt: 'GeoWay Travel tours page', words: 'Mtskheta 476 m, Ananuri 827 m, Gudauri 2,231 m, Gergeti 2,129 m' },
+      { title: 'Expedition', alt: 'GeoWay Travel expedition page', words: '168 km' },
     ],
     study: {
       problem: [
@@ -103,9 +112,9 @@ export const projects: Project[] = [
     scene: 'prompt',
     world: { paper: '#141A3A', ink: '#ECEBF4', soft: '#A5ABCF', accent: '#8E9AE6' },
     screens: [
-      { title: 'Request', alt: 'The request before it is structured' },
-      { title: 'Prompt', alt: 'The structured prompt' },
-      { title: 'Workflow', alt: 'The workflow graph' },
+      { title: 'Request', alt: 'The request before it is structured', words: REQUEST },
+      { title: 'Prompt', alt: 'The structured prompt', words: 'Role, context, constraints, output format' },
+      { title: 'Workflow', alt: 'The workflow graph', words: 'Draft, check, draft, check, done' },
     ],
     study: {
       problem: [

@@ -7,10 +7,10 @@ const idle = (fn: () => void) => (window.requestIdleCallback ? window.requestIdl
 const here = new Map<string, HTMLImageElement>()
 
 /** A picture that a scene draws by itself. It waits until the first screen has everything it needs. */
-export function loadPicture(src: string, use: (image: HTMLImageElement) => void) {
+export function loadPicture(src: string, draw: (image: HTMLImageElement) => void) {
   const known = here.get(src)
   if (known) {
-    use(known)
+    draw(known)
     composeAgain()
     return () => {}
   }
@@ -26,7 +26,7 @@ export function loadPicture(src: string, use: (image: HTMLImageElement) => void)
         idle(() => {
           here.set(src, image)
           if (!wanted) return
-          use(image)
+          draw(image)
           composeAgain()
         }),
       () => undefined,

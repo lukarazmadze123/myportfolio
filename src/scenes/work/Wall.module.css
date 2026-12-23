@@ -3,7 +3,7 @@
   top: 0;
   left: 0;
   aspect-ratio: 8 / 5;
-  container-type: inline-size;
+  container-type: size;
   background: var(--paper);
   overflow: hidden;
   will-change: transform;

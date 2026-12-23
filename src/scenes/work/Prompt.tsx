@@ -2,7 +2,7 @@
 
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 import first from '@/content/first-screen.json'
-import type { Project } from '@/content/projects'
+import { REQUEST, type Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { clamp, ease, lerp, unlerp } from '@/engine/math'
@@ -15,10 +15,6 @@ import { sceneId, World } from './World'
 const LEN = 3.7
 const REST = 1.98
 const HARD = [0.6, 1.4, 2.3, 2.6, 2.76]
-
-/** The way people really write to a model. It asks for this very website. */
-const REQUEST =
-  'hey can u make me a site for my work, web developer and designer from tbilisi, dark, david in 3d, one orange dot, fast on phones, no template look pls, just the code'
 
 /** The same request, sorted. Words in [brackets] are the visitor's own and fly here from the line above. */
 const PARTS = [
