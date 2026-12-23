@@ -17,10 +17,12 @@ export function Header() {
   useEffect(() => {
     const header = ref.current!
     const items = [...header.querySelectorAll<HTMLElement>('[data-nav]')]
+    const [name, list] = [header.querySelector<HTMLElement>('[data-name]')!, header.querySelector<HTMLElement>('nav')!]
+    const shown = { name: '', nav: '' }
     let active: string | undefined
-    let color = ''
-    return onTick('dom', () => {
-      if (color !== ink.color) header.style.color = color = ink.color
+    return onTick('header', () => {
+      if (shown.name !== ink.name) name.style.color = shown.name = ink.name
+      if (shown.nav !== ink.nav) list.style.color = shown.nav = ink.nav
       const now = home ? director.current()?.id : undefined
       if (now === active) return
       active = now
@@ -34,7 +36,7 @@ export function Header() {
 
   return (
     <header className={css.header} ref={ref} data-header>
-      <Link href="/" className={css.name} onClick={(e) => home && goTo('opening', e)}>
+      <Link href="/" className={css.name} data-name onClick={(e) => home && goTo('opening', e)}>
         Luka<span className={css.surname}> Razmadze</span>
       </Link>
       <nav aria-label="Main">

@@ -1,0 +1,68 @@
+import { useEffect, type RefObject } from 'react'
+import { director } from './director'
+import { blend, dot, type Pose } from './dot'
+import { ink } from './ink'
+import { getLenis, onTick, remeasure } from './loop'
+import { ease, unlerp } from './math'
+import { stage } from './stage'
+import { viewport } from './viewport'
+
+/**
+ * On quiet pages the dot is a full stop that reads along: it finishes one heading,
+ * and when that has been read it moves on to finish the next.
+ * Marks its places with `[data-stop]`; parts with their own colours carry `data-ink`.
+ */
+export function useStops(ref: RefObject<HTMLElement | null>, color: string) {
+  useEffect(() => {
+    if (viewport.reduced) return
+    const root = ref.current!
+    let stops: { x: number; y: number; r: number }[] = []
+    let limit = 0
+    const measure = () => {
+      const y = window.scrollY
+      limit = document.documentElement.scrollHeight - window.innerHeight
+      stops = [...root.querySelectorAll('[data-stop]')].map((el) => {
+        const b = el.getBoundingClientRect()
+        return { x: b.left + b.width / 2, y: b.top + y + b.height / 2, r: b.width / 2 }
+      })
+    }
+    const at = (i: number, y: number): Pose => ({ x: stops[i].x, y: stops[i].y - y, r: stops[i].r, front: true, sx: 1, sy: 1, rot: 0 })
+    const pose = () => {
+      const y = director.y
+      for (let i = 0; i < stops.length - 1; i++) {
+        let leave = Math.max(0, stops[i].y - viewport.h * 0.3)
+        let arrive = Math.min(stops[i + 1].y - viewport.h * 0.62, limit - 1)
+        if (arrive - leave < viewport.h * 0.18) {
+          const middle = (arrive + leave) / 2
+          leave = Math.max(0, middle - viewport.h * 0.09)
+          arrive = leave + viewport.h * 0.18
+        }
+        if (y < leave) return at(i, y)
+        if (y < arrive) return blend(at(i, y), at(i + 1, y), unlerp(leave, arrive, y), { ease: ease.inOutSine, arc: i % 2 ? 0.1 : -0.1 })
+      }
+      return at(stops.length - 1, y)
+    }
+
+    stage.away = true
+    ink.base = color
+    getLenis()?.scrollTo(window.scrollY, { immediate: true, force: true })
+    dot.glide(dot.placed ? 0.85 : 1.1)
+    const unwatch = director.onMeasure(measure)
+    remeasure()
+    const release = dot.setOrigin(pose)
+    const observer = new ResizeObserver(() => remeasure())
+    observer.observe(root)
+    const parts = [...root.querySelectorAll<HTMLElement>('[data-ink]')]
+    const untick = onTick('dom', () => {
+      ink.base = parts.findLast((part) => part.getBoundingClientRect().top < 32)?.dataset.ink ?? color
+    })
+    return () => {
+      untick()
+      observer.disconnect()
+      release()
+      unwatch()
+      stage.away = false
+      ink.base = ''
+    }
+  }, [color, ref])
+}

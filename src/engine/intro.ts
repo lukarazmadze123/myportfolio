@@ -1,6 +1,7 @@
 import { gsap } from 'gsap'
+import { director } from './director'
 import { blend, dot, type Pose } from './dot'
-import { damp, ease, lerp } from './math'
+import { damp, ease, lerp, unlerp } from './math'
 import { loading } from './loading'
 import { viewport } from './viewport'
 
@@ -23,6 +24,19 @@ const waiting = (r: number): Pose => ({
   rot: 0,
 })
 
+/** No curtain: the visitor starts in the middle of the story. David lights up when he is ready. */
+export function skipIntro() {
+  intro.played = true
+  if (intro.light) return
+  const light = () => {
+    if (!loading.done) return
+    stop()
+    gsap.to(intro, { light: 1, duration: 1.2, ease: 'power2.inOut' })
+  }
+  const stop = loading.subscribe(light)
+  light()
+}
+
 /**
  * Runs once, in time and not on scroll: the dot fills its ring while assets load,
  * lets go, and lands as the period. The sentence is only finished when the site is.
@@ -39,15 +53,25 @@ export function playIntro(headline: HTMLElement, ringElement: HTMLElement) {
   gsap.set(ringElement, { autoAlpha: 1 })
 
   let last = performance.now()
+  // Coming from another page it was already somewhere.
+  const before = dot.placed ? { pose: { ...dot.pose }, at: last } : null
+  const arriving = (p: Pose, now: number) => (before ? blend(before.pose, p, unlerp(0, 700, now - before.at), { ease: ease.inOutCubic }) : p)
   dot.override = (track) => {
     const now = performance.now()
     const dt = Math.min(0.1, (now - last) / 1000)
     last = now
     if (state.fall === 0) {
+      if (director.y > viewport.h * 0.2) {
+        // Scrolled away before everything was loaded: the show goes on without the curtain.
+        gsap.to(ringElement, { autoAlpha: 0, duration: 0.2 })
+        dot.glide()
+        skipIntro()
+        return dot.pose
+      }
       place()
       state.filled = damp(state.filled, loading.done ? 1.02 : Math.max(0.04, loading.progress), loading.done ? 9 : 5, dt)
       if (loading.done && state.filled > 0.995) release()
-      return waiting(RING() * Math.sqrt(Math.min(1, state.filled)))
+      return arriving(waiting(RING() * Math.sqrt(Math.min(1, state.filled))), now)
     }
     // Thrown, not slid: sideways at a steady pace, down with gravity and two small bounces.
     const t = state.fall
@@ -93,7 +117,7 @@ export function playIntro(headline: HTMLElement, ringElement: HTMLElement) {
 
   return () => {
     tl.kill()
-    dot.override = null
+    if (!intro.played) dot.override = null
     gsap.set(ringElement, { autoAlpha: 0 })
     gsap.set(letters, { clearProps: 'transform' })
     // Left the page half way through: David is simply there next time.

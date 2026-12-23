@@ -1,25 +1,29 @@
-import { director } from './director'
+import { viewport } from './viewport'
 
-/** The colour of the header, which has to stay readable on every world it floats over. */
+/** Where the two halves of the header are, near enough. */
+const spot = {
+  name: () => ({ x: viewport.mobile ? 44 : 84, y: 26 }),
+  nav: () => ({ x: viewport.w - (viewport.mobile ? 112 : 150), y: 26 }),
+}
+
+/**
+ * The colour of the header, which has to stay readable on everything it floats over.
+ * Every frame the scenes say what they have put under it, from the bottom up. A wipe can reach
+ * the navigation long before it reaches the name, so each half has its own colour.
+ */
 export const ink = {
-  color: '',
-  /** Changes to `color` once the page has passed `time` in a scene. */
-  cues: new Map<string, { scene: string; time: number; color: string }>(),
-  set(scene: string, time: number, color: string) {
-    const key = `${scene}:${time}`
-    this.cues.set(key, { scene, time, color })
-    return () => void this.cues.delete(key)
+  /** Used where no scene has a say: the case studies. Empty means ivory. */
+  base: '',
+  name: '',
+  nav: '',
+  begin() {
+    this.name = this.nav = this.base
   },
-  update(y: number) {
-    let best = -Infinity
-    let color = ''
-    for (const cue of this.cues.values()) {
-      const at = director.at(cue.scene, cue.time)
-      if (at <= y && at > best) {
-        best = at
-        color = cue.color
-      }
+  /** From here on `color` is the readable one: everywhere, or inside a circle. */
+  cover(color: string, circle?: { x: number; y: number; r: number }) {
+    for (const part of ['name', 'nav'] as const) {
+      const { x, y } = spot[part]()
+      if (!circle || Math.hypot(x - circle.x, y - circle.y) < circle.r) this[part] = color
     }
-    this.color = color
   },
 }

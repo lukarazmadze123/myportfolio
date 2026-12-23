@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { gsap } from 'gsap'
 import { site, topics } from '@/config/site'
 import { director } from '@/engine/director'
@@ -33,7 +33,7 @@ export function Contact() {
   const [status, setStatus] = useState<Status>('writing')
   const live = !!site.web3formsKey
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!
     const release = director.register('contact', el, 1, 0, viewport.h * 0.5)
     // Out of sight at this point, so he can change without anybody noticing.
@@ -44,7 +44,14 @@ export function Contact() {
     // The page grows and shrinks with the message box and with error lines.
     const observer = new ResizeObserver(() => remeasure())
     observer.observe(el)
+    const untick = onTick('dom', () => {
+      if (director.y < director.at('contact', 0) - viewport.h * 0.7) return
+      // Black on the orange, ivory on the black that is left when it gathers itself.
+      if (stage.finale) ink.cover('#efe8dc')
+      ink.cover('#060505', stage.finale ? dot.pose : undefined)
+    })
     return () => {
+      untick()
       observer.disconnect()
       pose()
       release()
@@ -66,7 +73,6 @@ export function Contact() {
     dot.override = (track) => blend(track, place(), state.k, { ease: ease.linear })
     const collapse = gsap.to(state, { k: 1, duration: 1.15, delay: 0.25, ease: 'power3.inOut' })
     gsap.fromTo(thanks.current, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.45, delay: 0.95 })
-    const uncolor = [ink.set('contact', -0.45, '#efe8dc'), ink.set('contact', 0, '#efe8dc')]
     const untick = onTick('dom', () => {
       // Scrolled back to the town: the sun has to be there.
       if (director.y < director.at('contact', 0) - viewport.h * 0.7) setStatus('writing')
@@ -74,7 +80,6 @@ export function Contact() {
     return () => {
       untick()
       collapse.kill()
-      for (const drop of uncolor) drop()
       const back = { k: state.k }
       const from = place()
       gsap.to(back, {

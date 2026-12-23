@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, ViewTransition, type CSSProperties, type ReactNode } from 'react'
-import type { Project } from '@/content/projects'
+import { worldVars, type Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { ink } from '@/engine/ink'
@@ -58,7 +58,6 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
     if (viewport.reduced) return composeStill(el, () => frame?.(rest, el), still)
     const orange = el.querySelector<HTMLElement>('[data-flood]')!
     const ground = el.querySelector<HTMLElement>('[data-ground]')!
-    const drops = [ink.set(id, timing.flood[1] * 0.62, '#060505'), ink.set(id, lerpTime(timing), project.world.ink)]
     let state = ''
     const untick = onTick('dom', () => {
       const y = director.y
@@ -73,22 +72,22 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
         ground.style.visibility = w.inner <= 0 ? 'hidden' : 'visible'
         ground.style.clipPath = w.full ? 'none' : `circle(${w.inner.toFixed(1)}px at ${w.x.toFixed(1)}px ${w.y.toFixed(1)}px)`
       }
-      if (w.inner > 0) frame?.(director.time(id), el)
+      if (w.out > 0) ink.cover('#060505', { x: w.x, y: w.y, r: w.out })
+      if (w.inner > 0) {
+        ink.cover(project.world.ink, w.full ? undefined : { x: w.x, y: w.y, r: w.inner })
+        frame?.(director.time(id), el)
+      }
     })
-    return () => {
-      untick()
-      for (const drop of drops) drop()
-    }
+    return untick
   }, [frame, id, len, project, ref, rest, still, timing])
 
-  const { paper, ink: color, soft, accent } = project.world
   return (
     <section
       className="scene"
       id={id}
       data-scene={id}
       ref={ref}
-      style={{ '--len': len, '--len-m': lenMobile, '--lap': LAP, '--paper': paper, '--ink': color, '--soft': soft, '--accent': accent } as CSSProperties}
+      style={{ '--len': len, '--len-m': lenMobile, '--lap': LAP, ...worldVars(project) } as CSSProperties}
     >
       <div className={`stage ${css.stage}`}>
         <div className={css.flood} data-flood>
@@ -113,6 +112,3 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
     </section>
   )
 }
-
-/** The header changes colour when the new world reaches the top edge. */
-const lerpTime = ({ open }: WipeTiming) => open[0] + (open[1] - open[0]) * 0.62

@@ -37,10 +37,21 @@ export function disc(): PoseInput {
   }
 }
 
-/** A circle around his head, seen in the same perspective as he is. Angle 0 is in front of his face. */
+/** How steeply the orbit leans: high over the crown at the back, low in front of the chin. */
+const LEAN = { wide: 0.6, narrow: 0.73 }
+
+/**
+ * A ring around his head, seen in the same perspective as he is. Angle 0 is in front of his face.
+ * It passes over the crown, not behind it, and stays inside the screen, so the dot is never lost.
+ */
 export function orbit(angle: number, radius: number, y: number, size: number): PoseInput {
-  const p = project(Math.sin(angle) * radius, y, Math.cos(angle) * radius, false)
-  return { x: p.x, y: p.y, r: (size * p.k) / headUnit(), front: Math.cos(angle) > -0.02 }
+  const p = project(Math.sin(angle) * radius, y - LEAN[viewport.mobile ? 'narrow' : 'wide'] * Math.cos(angle), Math.cos(angle) * radius, false)
+  const r = (size * p.k) / headUnit()
+  const middle = head.x * viewport.w
+  const room = (p.x > middle ? viewport.w - middle : middle) - size - 10
+  const squeeze = Math.min(1, room / (radius * headUnit()))
+  // On a phone his hair reaches the edges of the screen, so there it never goes behind him at all.
+  return { x: middle + (p.x - middle) * squeeze, y: p.y, r, front: viewport.mobile || Math.cos(angle) > -0.02 }
 }
 
 /** The dot as the full stop of a sentence on the page, sliding along with its line. */
@@ -79,5 +90,6 @@ export function lamp(sweep: number): PoseInput {
   const s = clamp(sweep)
   const x = head.x * viewport.w + u * lerp(-0.86, 0.72, s)
   const y = head.y * viewport.h - u * (0.34 + 0.34 * Math.sin(Math.PI * s))
-  return { x: lerp(x, pointer.x * viewport.w, k), y: lerp(y, pointer.y * viewport.h, k), r: viewport.mobile ? 9 : 13 }
+  const r = viewport.mobile ? 9 : 13
+  return { x: clamp(lerp(x, pointer.x * viewport.w, k), r + 8, viewport.w - r - 8), y: lerp(y, pointer.y * viewport.h, k), r }
 }

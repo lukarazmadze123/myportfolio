@@ -232,6 +232,19 @@ canvas {
   contain: strict;
 }
 
+/* The place of a full stop, waiting for the dot. Sized like the period of Boska Medium. */
+.stop {
+  display: inline-block;
+  width: 0.1055em;
+  height: 0.1055em;
+  margin-left: 0.042em;
+  vertical-align: -0.01em;
+  border-radius: 50%;
+}
+html:not(.motion) .stop {
+  background: var(--orange);
+}
+
 .still-dot {
   position: absolute;
   z-index: 4;
@@ -259,9 +272,30 @@ canvas {
   mix-blend-mode: normal;
   animation: open 0.85s cubic-bezier(0.65, 0, 0.2, 1) both;
 }
+/* Between pages the dot flies by itself, above everything that changes. */
+::view-transition-old(dot) {
+  display: none;
+}
+::view-transition-new(dot),
 ::view-transition-group(dot) {
+  animation: none;
+}
+::view-transition-group(dot) {
+  z-index: 2;
+}
+/* A jump inside the page is one step for the page, so here the browser moves it. */
+.jumping::view-transition-group(dot) {
+  animation: revert;
   animation-duration: 0.85s;
   animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
+}
+::view-transition-group(.morph) {
+  animation-duration: 0.7s;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.45s;
 }
 @keyframes open {
   from {

@@ -1,0 +1,42 @@
+.shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  outline: 1px solid color-mix(in srgb, var(--ink) 35%, transparent);
+  outline-offset: -1px;
+}
+.blank {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5cqw 4.4cqw 4.6cqw;
+  background: var(--paper);
+  color: var(--ink);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--ink);
+}
+.blank[data-look='1'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.blank[data-look='2'] {
+  background: var(--accent);
+  color: var(--paper);
+}
+.blank span {
+  font-size: clamp(11px, 3.4cqw, 26px);
+  line-height: 1.3;
+}
+.blank strong {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: 22cqw;
+  line-height: 0.86;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}

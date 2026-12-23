@@ -4,11 +4,12 @@ import { useEffect } from 'react'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
 import { headRest, headTrack } from '@/engine/head'
-import { intro, playIntro } from '@/engine/intro'
-import { onTick } from '@/engine/loop'
+import { intro, playIntro, skipIntro } from '@/engine/intro'
+import { jump, onTick, remeasure } from '@/engine/loop'
 import { ease } from '@/engine/math'
 import { goTo } from '@/engine/navigate'
 import { disc } from '@/engine/roles'
+import { resolveScene } from '@/engine/scenes'
 import { useScene } from '@/engine/useScene'
 import { viewport } from '@/engine/viewport'
 import { weave, type WovenLetter } from '@/engine/weave'
@@ -105,7 +106,7 @@ export function Opening() {
         ? [
             // On a phone the period sits in front of his hair, so it climbs over the crown before it goes behind.
             { scene: 'opening', from: 0.12, to: 0.52, pose: () => ({ x: viewport.w * 0.86, y: viewport.h * 0.2, r: 13 }), ease: ease.inOutSine, arc: 0.22 },
-            { scene: 'opening', from: 0.52, to: 1.25, pose: disc, ease: ease.inOutSine, swap: 0.02, arc: -0.1 },
+            { scene: 'opening', from: 0.52, to: 1.25, pose: disc, ease: ease.inQuad, easeR: ease.outCubic, swap: 0.02, arc: -0.1 },
           ]
         : [{ scene: 'opening', from: 0.12, to: 1.2, pose: disc, ease: ease.inOutSine, swap: 0.02, arc: 0.14 }],
     head: (mobile) => [
@@ -132,7 +133,20 @@ export function Opening() {
       const b = slot.getBoundingClientRect()
       return { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width / 2 }
     })
-    const stop = intro.played ? undefined : playIntro(headline, document.querySelector<HTMLElement>('[data-ring]')!)
+    // A link into the middle of the story, or a reload there, starts without the curtain.
+    const target = resolveScene(decodeURIComponent(location.hash.slice(1)))
+    if (target) {
+      remeasure()
+      if (dot.placed) dot.glide()
+      jump(director.at(target, director.scenes.get(target)!.rest))
+    }
+    const midway = target || window.scrollY > viewport.h * 0.2
+    let stop: (() => void) | undefined
+    if (!intro.played && !midway) stop = playIntro(headline, document.querySelector<HTMLElement>('[data-ring]')!)
+    else {
+      if (!intro.played) skipIntro()
+      if (!target && dot.placed) dot.glide()
+    }
     return () => {
       unwatch()
       untick()

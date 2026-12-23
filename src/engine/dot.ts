@@ -26,6 +26,8 @@ export interface DotMove {
   ease?: Ease
   /** Vertical easing when it differs from the horizontal one: falls, throws. */
   easeY?: Ease
+  /** Its size may change earlier or later than its place. */
+  easeR?: Ease
   /** Bends the way there. Share of the distance, positive to the left of travel. */
   arc?: number
   /** Share of the move after which the dot changes between front and back. */
@@ -44,6 +46,9 @@ class Dot {
   pose: Pose = full({ x: -100, y: -100, r: 10 })
   /** Offsets the pose in time only: the loader, a header jump, a route change. */
   override: ((track: Pose) => Pose) | null = null
+
+  /** False until it has been somewhere on a page. */
+  placed = false
 
   private groups = new Map<string, DotMove[]>()
   private moves: Compiled[] = []
@@ -102,11 +107,31 @@ class Dot {
     const track = this.sample(y)
     if (!track) return this.pose
     this.pose = this.override ? this.override(track) : track
+    this.placed = true
     return this.pose
+  }
+
+  /**
+   * The page under it has changed: it flies from where it was to where it belongs now.
+   * On a first visit there is no "was", so it drops in from above.
+   */
+  glide(seconds = 0.85) {
+    const from = this.placed ? { ...this.pose } : null
+    const start = performance.now()
+    const fly = (track: Pose): Pose => {
+      const t = clamp((performance.now() - start) / 1000 / seconds)
+      if (t >= 1) {
+        if (this.override === fly) this.override = null
+        return track
+      }
+      if (!from) return { ...track, y: lerp(-track.r * 2, track.y, eases.outBounce(t)) }
+      return blend(from, track, t, { ease: eases.inOutCubic, arc: 0.12 })
+    }
+    this.override = fly
   }
 }
 
-export function blend(a: Pose, b: Pose, t: number, move: Pick<DotMove, 'ease' | 'easeY' | 'arc' | 'swap'> = {}): Pose {
+export function blend(a: Pose, b: Pose, t: number, move: Pick<DotMove, 'ease' | 'easeY' | 'easeR' | 'arc' | 'swap'> = {}): Pose {
   const shape = move.ease ?? eases.inOutSine
   const k = shape(t)
   const ky = move.easeY ? move.easeY(t) : k
@@ -116,7 +141,7 @@ export function blend(a: Pose, b: Pose, t: number, move: Pick<DotMove, 'ease' | 
   return {
     x: lerp(a.x, b.x, k) + dy * bend,
     y: lerp(a.y, b.y, ky) - dx * bend,
-    r: lerpSize(a.r, b.r, k),
+    r: lerpSize(a.r, b.r, move.easeR ? move.easeR(t) : k),
     front: clamp(t) < (move.swap ?? 0.5) ? a.front : b.front,
     sx: lerp(a.sx, b.sx, k),
     sy: lerp(a.sy, b.sy, k),

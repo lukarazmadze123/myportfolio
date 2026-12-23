@@ -10,10 +10,10 @@ import { measureViewport, viewport } from './viewport'
 
 type Tick = (time: number, dt: number) => void
 
-/** Fixed order inside a frame: scroll, tracks, dot, page furniture, then the canvas. */
-const PHASES = ['dot', 'dom', 'gl'] as const
+/** Fixed order inside a frame: scroll, tracks, dot, scenes, the header above them, then the canvas. */
+const PHASES = ['dot', 'dom', 'header', 'gl'] as const
 type Phase = (typeof PHASES)[number]
-const ticks: Record<Phase, Set<Tick>> = { dot: new Set(), dom: new Set(), gl: new Set() }
+const ticks: Record<Phase, Set<Tick>> = { dot: new Set(), dom: new Set(), header: new Set(), gl: new Set() }
 
 export function onTick(phase: Phase, fn: Tick) {
   ticks[phase].add(fn)
@@ -32,7 +32,7 @@ export function frame(time: number) {
   pointer.update(dt)
   headTrack.update(director.y)
   dot.update(director.y)
-  ink.update(director.y)
+  ink.begin()
   for (const phase of PHASES) for (const fn of ticks[phase]) fn(time, dt)
 }
 

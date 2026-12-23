@@ -9,7 +9,6 @@
   padding-inline: var(--margin);
   color: var(--ivory);
   pointer-events: none;
-  transition: color 0.3s;
 }
 :global(.motion) .header {
   position: fixed;
@@ -69,4 +68,9 @@
   .item {
     font-size: 15px;
   }
+}
+/* Each half changes colour when the ground under it does. */
+.name,
+.header nav {
+  transition: color 0.3s;
 }

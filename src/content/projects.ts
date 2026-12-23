@@ -116,11 +116,15 @@ export const projects: Project[] = [
         todo('Prompt system: which models and tools it runs on'),
       ],
       result: [
-        'The same request gives the same kind of answer every time, and each step can be read, checked and reused.',
+        'A request that is written down in the same four parts every time, and a workflow in which each step can be read, checked and reused.',
         todo('Prompt system: an example from real work that may be shown'),
       ],
     },
   },
 ]
+
+/** The colours of a world, as CSS variables. */
+export const worldVars = ({ world }: Project) =>
+  ({ '--paper': world.paper, '--ink': world.ink, '--soft': world.soft, '--accent': world.accent }) as Record<string, string>
 
 export const projectBySlug = (slug: string) => projects.find((p) => p.slug === slug)

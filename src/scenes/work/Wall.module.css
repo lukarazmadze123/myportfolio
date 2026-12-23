@@ -5,20 +5,14 @@
   aspect-ratio: 8 / 5;
   container-type: inline-size;
   background: var(--paper);
-  border: 1px solid var(--ink);
   overflow: hidden;
   will-change: transform;
-}
-.print img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: top;
 }
 /* The hole that stays when the dot moves on. */
 .print::after {
   content: '';
   position: absolute;
+  z-index: 1;
   top: 12px;
   left: calc(50% - 3px);
   width: 6px;
@@ -29,33 +23,4 @@
 }
 .print[data-pinned]::after {
   opacity: 1;
-}
-
-/* A print without a screenshot says what will be on it, in the colours of its world. */
-.blank {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 5cqw 4.4cqw 4.6cqw;
-}
-.print[data-look='1'] .blank {
-  background: var(--ink);
-  color: var(--paper);
-}
-.print[data-look='2'] .blank {
-  background: var(--accent);
-  color: var(--paper);
-}
-.blank span {
-  font-size: max(3.4cqw, 11px);
-}
-.blank strong {
-  font-family: var(--display);
-  font-weight: 500;
-  font-size: 22cqw;
-  line-height: 0.86;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
 }

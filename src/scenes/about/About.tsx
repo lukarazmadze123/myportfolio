@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { projects } from '@/content/projects'
 import { director } from '@/engine/director'
+import { dot } from '@/engine/dot'
 import { ink } from '@/engine/ink'
 import { onTick } from '@/engine/loop'
 import { ease, unlerp } from '@/engine/math'
@@ -63,12 +64,6 @@ export function About() {
     }
     if (viewport.reduced) return composeStill(el, () => draw(REST), () => sun(REST))
 
-    const drops = [
-      ink.set('about', 0, before.ink),
-      ink.set('about', DAWN_INK, '#060505'),
-      ink.set('about', DUSK_INK, '#efe8dc'),
-      ink.set('about', DAY.flood[0] + 0.4, '#060505'),
-    ]
     const previous = el.previousElementSibling?.querySelector<HTMLElement>('[data-ground]')
     let last = -1
     const untick = onTick('dom', () => {
@@ -84,11 +79,10 @@ export function About() {
       if (!on) return
       air.style.transform = lift < 1 ? `translateY(calc(${((1 - lift) * 100).toFixed(2)}% - 2px))` : ''
       draw(t)
+      ink.cover(t < DAWN_INK ? before.ink : t < DUSK_INK ? '#060505' : '#efe8dc')
+      if (t > DAY.flood[0]) ink.cover('#060505', dot.pose)
     })
-    return () => {
-      untick()
-      for (const drop of drops) drop()
-    }
+    return untick
   }, [ref])
 
   return (

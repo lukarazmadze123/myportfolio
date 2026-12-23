@@ -4,6 +4,9 @@
  *   node scripts/shots.mjs opening:0,0.8,1.6 disciplines:0.4 [--mobile] [--both] [--reduced]
  *                          [--url http://localhost:3100] [--out test-shots] [--eval "js"]
  *
+ * Other pages have no scenes, so there the numbers are screens from the top:
+ *   node scripts/shots.mjs --path /work/tortini/ --at 0,1,2.5
+ *
  * Every moment is its own file: <out>/<device>-<scene>-<time>.png
  */
 import { mkdir } from 'node:fs/promises'
@@ -21,6 +24,9 @@ const cues = args.filter((a) => /^[\w-]+:[\d.,]+$/.test(a)).flatMap((a) => {
   const [scene, times] = a.split(':')
   return times.split(',').map((t) => ({ scene, time: Number(t) }))
 })
+
+const route = value('path', '/')
+const stops = value('at', '').split(',').filter(Boolean).map(Number)
 
 const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
@@ -40,10 +46,21 @@ await Promise.all(
     const page = await context.newPage()
     page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(`[${device}] ${m.type()}: ${m.text().slice(0, 600)}`))
     page.on('pageerror', (e) => console.log(`[${device}] page error: ${e.message.slice(0, 600)}`))
-    await page.goto(url + (url.includes('?') ? '&' : '?') + 'debug', { waitUntil: 'load' })
+    await page.goto(`${url}${route}?debug`, { waitUntil: 'load' })
     if (flag('reduced')) {
       await page.waitForTimeout(600)
       await page.screenshot({ path: path.join(out, `${device}-reduced.png`), fullPage: true })
+      await context.close()
+      return
+    }
+    if (stops.length) {
+      await page.waitForTimeout(1800)
+      const name = route.replaceAll('/', ' ').trim().replaceAll(' ', '-') || 'page'
+      for (const at of stops) {
+        await page.evaluate((t) => window.__stage.jump(t * window.innerHeight), at)
+        await page.waitForTimeout(wait)
+        await page.screenshot({ path: path.join(out, `${device}-${name}-${at.toFixed(2)}.png`) })
+      }
       await context.close()
       return
     }

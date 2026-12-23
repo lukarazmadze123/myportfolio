@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Header } from './Header'
@@ -15,6 +16,7 @@ const Canvas = dynamic(() => import('@/gl/Canvas'), { ssr: false })
 
 /** Lives above the pages, so the canvas, the scroll and the dot survive route changes. */
 export function Shell({ children }: { children: React.ReactNode }) {
+  const home = usePathname() === '/'
   const [canvas, setCanvas] = useState(false)
   const dotRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
@@ -27,17 +29,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
   }, [])
 
   useEffect(() => {
-    let raf = 0
     void document.fonts.ready.then(() => {
       loading.set('fonts', 1)
       ScrollTrigger.refresh()
     })
-    if (viewport.reduced) return
+  }, [])
+
+  // The case studies live without David, so nobody who lands there has to download him.
+  useEffect(() => {
+    if (viewport.reduced || !home) return
+    let raf = 0
     // First the page, then the 3D: the headline should never wait for three.js.
     const idle = window.requestIdleCallback ?? ((fn: () => void) => window.setTimeout(fn, 120))
     raf = requestAnimationFrame(() => idle(() => setCanvas(true)))
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [home])
 
   useEffect(() => {
     const el = dotRef.current!

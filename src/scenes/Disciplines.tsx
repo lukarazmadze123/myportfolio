@@ -28,7 +28,7 @@ const LEVELS = [
 ]
 
 const TURN = Math.PI * 2
-const DRAW = { circle: [1.98, 2.24], plumb: [2.27, 2.43] }
+const DRAW = { circle: [1.96, 2.28], plumb: [2.3, 2.45] }
 const LEAVE = { from: 0.4, to: 0.94 }
 const SETTLE = { from: 1.2, to: 1.64 }
 
@@ -61,28 +61,29 @@ export function Disciplines() {
     moves: ({ mobile }) => {
       const R = mobile ? 0.48 : 0.98
       const size = mobile ? 9 : 14
-      const start = -Math.PI * 0.62
+      // From the disc it slips out to his left, or on a phone up over the crown.
+      const start = -Math.PI * (mobile ? 0.94 : 0.62)
       return [
-        { scene: 'disciplines', from: 0.2, to: LEAVE.from, pose: () => orbit(start, R, 0.3, size), ease: ease.inOutSine, arc: -0.1, swap: 0.96 },
+        { scene: 'disciplines', from: 0.2, to: LEAVE.from, pose: () => orbit(start, R, 0.14, size), ease: ease.outCubic, easeR: mobile ? ease.inQuad : ease.linear, arc: mobile ? 0 : -0.1, swap: 0.96 },
         {
           // Once around him; the marble comes off in its wake.
           scene: 'disciplines',
           from: LEAVE.from,
           to: LEAVE.to,
           ease: ease.linear,
-          path: (t) => orbit(start + t * TURN * 0.94, lerp(R, R * 1.22, Math.sin(Math.PI * t)), lerp(0.3, -0.06, t) + Math.sin(t * TURN) * 0.14, size),
+          path: (t) => orbit(start + t * TURN * 0.94, lerp(R, R * 1.1, Math.sin(Math.PI * t)), lerp(0.14, 0.02, t), size),
         },
         { scene: 'disciplines', from: LEAVE.to, to: 1.06, pose: printed, ease: ease.inOutSine, arc: 0.2 },
-        { scene: 'disciplines', from: SETTLE.from, to: 1.3, pose: () => orbit(-Math.PI * 0.5, R * 1.1, 0.35, size), ease: ease.inOutSine, arc: 0.2 },
+        { scene: 'disciplines', from: 1.14, to: 1.34, pose: () => orbit(-Math.PI * 0.5, R * 1.1, 0.12, size), ease: ease.inOutSine, arc: 0.2 },
         {
           scene: 'disciplines',
-          from: 1.3,
-          to: 1.56,
+          from: 1.34,
+          to: 1.58,
           ease: ease.linear,
-          path: (t) => orbit(-Math.PI * 0.5 + t * TURN * 0.86, lerp(R * 1.1, R * 0.86, t), lerp(0.35, -0.12, t), size),
+          path: (t) => orbit(-Math.PI * 0.5 + t * TURN * 0.42, lerp(R * 1.1, R * 0.9, t), 0.12, size),
         },
-        { scene: 'disciplines', from: 1.56, to: 1.68, pose: pen, ease: ease.inOutSine, arc: 0.12 },
-        { scene: 'disciplines', from: 1.9, to: 1.98, pose: () => compass(0), ease: ease.inOutSine, arc: -0.25 },
+        { scene: 'disciplines', from: 1.58, to: 1.7, pose: pen, ease: ease.inOutSine, arc: 0.12 },
+        { scene: 'disciplines', from: 1.84, to: DRAW.circle[0], pose: () => compass(0), ease: ease.inOutSine, arc: -0.25 },
         { scene: 'disciplines', from: DRAW.circle[0], to: DRAW.circle[1], path: compass, ease: ease.linear },
         { scene: 'disciplines', from: DRAW.plumb[0], to: DRAW.plumb[1], pose: () => compass(0.5), ease: ease.linear },
         { scene: 'disciplines', from: 2.5, to: 2.8, pose: () => lamp((director.time('disciplines') - 2.75) / 0.55), ease: ease.inOutSine, arc: 0.18 },

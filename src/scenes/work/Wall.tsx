@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
+import { Print } from '@/components/Print'
 import type { Project } from '@/content/projects'
 import type { DotMove, PoseInput } from '@/engine/dot'
 import { ease, lerp, unlerp } from '@/engine/math'
@@ -98,16 +99,8 @@ export function Wall({ project }: { project: Project }) {
       still={() => ({ x: hang(prints.length - 1).x, y: hang(prints.length - 1).y, r: radius() })}
     >
       {prints.map((screen, i) => (
-        <figure key={screen.title} className={css.print} data-print data-look={i % 3}>
-          {screen.src ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/projects/${project.slug}/${screen.src}`} alt={screen.alt} loading="lazy" decoding="async" />
-          ) : (
-            <div className={css.blank} role="img" aria-label={`${screen.alt}, picture to follow`}>
-              <span>{project.name}</span>
-              <strong>{screen.title}</strong>
-            </div>
-          )}
+        <figure key={screen.title} className={css.print} data-print>
+          <Print project={project} screen={screen} look={i} />
         </figure>
       ))}
     </World>
