@@ -124,20 +124,6 @@ const PLACES = [
 
 async function journey() {
   const height = await heights(9, 43.6, 41.55, 45.7, 42.95)
-  // Ridges: the highest ground in each 4 km strip, the way it stacks up when you look north.
-  const [half, step, strip, count] = [75, 0.75, 4, 32]
-  const ridges = []
-  for (let r = 0; r < count; r++) {
-    const y = r * strip
-    const line = []
-    for (let x = -half; x <= half; x += step) {
-      let top = 0
-      for (let d = 0; d < strip; d += 0.4) top = Math.max(top, height(...fromKm(x, y + d)))
-      line.push(Math.round(top))
-    }
-    ridges.push(line)
-  }
-
   const via = PLACES.map((p) => `${p.lon},${p.lat}`).join(';')
   const json = JSON.parse((await cached('route.json', () => get(`https://router.project-osrm.org/route/v1/driving/${via}?overview=full&geometries=geojson`))).toString())
   const road = json.routes[0].geometry.coordinates.map(([lon, lat]) => toKm(lon, lat))
@@ -148,13 +134,8 @@ async function journey() {
     const [x, y] = toKm(p.lon, p.lat)
     return { name: p.name, x: round(x, 2), y: round(y, 2), z: Math.round(height(p.lon, p.lat)) }
   })
-  let peak = { z: 0 }
-  for (let lon = 44.4; lon < 44.65; lon += 0.002) for (let lat = 42.62; lat < 42.75; lat += 0.002) {
-    const z = height(lon, lat)
-    if (z > peak.z) peak = { z: Math.round(z), at: toKm(lon, lat).map((v) => round(v, 2)) }
-  }
-  console.log('places', places.map((p) => `${p.name} ${p.z}`).join(', '), '| Kazbek', peak)
-  return { half, step, strip, ridges, road: line, places, peak: { x: peak.at[0], y: peak.at[1], z: peak.z } }
+  console.log('places', places.map((p) => `${p.name} ${p.z}`).join(', '))
+  return { road: line, places }
 }
 
 /* ------------------------------------------------------------------ Tbilisi and its districts */
@@ -228,49 +209,7 @@ async function city() {
   return { river, districts: DISTRICTS.map((d) => ({ name: d.name, x: round(km(d.lon, d.lat)[0], 2), y: round(km(d.lon, d.lat)[1], 2) })) }
 }
 
-/* ------------------------------------------------------------------ the skyline above the Old Town */
-
-/** Real outline of the hills seen from the left bank: angle to the horizon per compass degree, in depth bands. */
-async function skyline() {
-  const height = await heights(13, 44.7, 41.64, 44.84, 41.74)
-  const eye = { lon: 44.8135, lat: 41.6925 }
-  const z = height(eye.lon, eye.lat) + 12
-  const bands = [
-    [250, 900],
-    [900, 1900],
-    [1900, 3600],
-    [3600, 8000],
-  ]
-  const lines = bands.map(([near, far]) => {
-    const line = []
-    for (let a = 180; a <= 320; a += 0.5) {
-      const rad = (a * Math.PI) / 180
-      let top = -9
-      for (let d = near; d < far; d += 20) {
-        const lon = eye.lon + (Math.sin(rad) * d) / 1000 / kmLon(41.7)
-        const lat = eye.lat + (Math.cos(rad) * d) / 1000 / KM_LAT
-        top = Math.max(top, (Math.atan2(height(lon, lat) - z, d) * 180) / Math.PI)
-      }
-      line.push(round(top, 2))
-    }
-    return line
-  })
-  const bearing = (lon, lat) => {
-    const dx = (lon - eye.lon) * kmLon(41.7)
-    const dy = (lat - eye.lat) * KM_LAT
-    return { azimuth: round(((Math.atan2(dx, dy) * 180) / Math.PI + 360) % 360, 1), km: round(Math.hypot(dx, dy), 2), rise: round((Math.atan2(height(lon, lat) - z, Math.hypot(dx, dy) * 1000) * 180) / Math.PI, 2) }
-  }
-  const marks = {
-    tower: bearing(44.7853, 41.6957),
-    funicular: bearing(44.7863, 41.6947),
-    narikala: bearing(44.8087, 41.6879),
-    mother: bearing(44.8046, 41.6881),
-  }
-  console.log('eye', Math.round(z), 'marks', JSON.stringify(marks))
-  return { from: 180, step: 0.5, lines, marks }
-}
-
-const [journeyData, cityData, skylineData] = await Promise.all([journey(), city(), skyline()])
+const [journeyData, cityData] = await Promise.all([journey(), city()])
 const out = path.resolve('src/content/geo.json')
-await writeFile(out, JSON.stringify({ journey: journeyData, city: cityData, skyline: skylineData }) + '\n')
+await writeFile(out, JSON.stringify({ journey: journeyData, city: cityData }) + '\n')
 console.log('geo.json', Math.round((await readFile(out)).length / 1024), 'KB')

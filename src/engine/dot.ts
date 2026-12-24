@@ -14,6 +14,8 @@ export interface Pose {
   sx: number
   sy: number
   rot: number
+  /** 1 is the evening sun, 0 is brick. */
+  hot?: number
 }
 
 export type PoseInput = { x: number; y: number; r: number } & Partial<Pose>
@@ -42,7 +44,7 @@ type Compiled = DotMove & { a: number; b: number }
 const full = (p: PoseInput): Pose => ({ front: true, sx: 1, sy: 1, rot: 0, ...p })
 
 /**
- * The orange period. One element, one path: its pose is a function of the scroll position,
+ * The red full stop. One element, one path: its pose is a function of the scroll position,
  * assembled from the moves each scene contributes.
  */
 class Dot {
@@ -162,6 +164,7 @@ export function blend(a: Pose, b: Pose, t: number, move: Pick<DotMove, 'ease' | 
     sx: lerp(a.sx, b.sx, k),
     sy: lerp(a.sy, b.sy, k),
     rot: lerp(a.rot, b.rot, k),
+    hot: lerp(a.hot ?? 0, b.hot ?? 0, k),
   }
 }
 

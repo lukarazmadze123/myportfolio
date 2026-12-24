@@ -1,5 +1,5 @@
 /**
- * Boska and Switzer come from Fontshare under the ITF Free Font License.
+ * Cabinet Grotesk and Switzer come from Fontshare under the ITF Free Font License.
  * It allows self-hosting on your own site but not redistribution, and a public
  * git repository counts as redistribution. So the two files are git-ignored and
  * this script fetches the official packages when they are missing.
@@ -14,7 +14,7 @@ import { inflateRawSync } from 'node:zlib'
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/fonts')
 const FONTS = [
-  { slug: 'boska', file: 'Boska-Variable.woff2' },
+  { slug: 'cabinet-grotesk', file: 'CabinetGrotesk-Variable.woff2' },
   { slug: 'switzer', file: 'Switzer-Variable.woff2' },
 ]
 

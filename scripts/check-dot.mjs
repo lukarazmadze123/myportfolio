@@ -6,7 +6,7 @@
  *   - there is only one: what grows into the next world grows around it
  *   - the dot never jumps between two neighbouring positions
  *   - on the way up it is exactly where it was on the way down
- *   - the header can be read on everything it passes over
+ *   - every word of the header can be read on everything it passes over
  *
  *   node scripts/check-dot.mjs [--url http://localhost:3000] [--step 0.1] [--mobile | --desktop]
  */
@@ -25,6 +25,14 @@ const chosen = Object.keys(DEVICES).filter((name) => !args.includes('--mobile') 
 
 const linear = (v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
 const luminance = ([r, g, b]) => 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t)
+/** Brick, and what the evening sun over Tbilisi makes of it from top to bottom. The same colours as `.dot` in globals.css. */
+const BRICK = rgb('#b8412a')
+const SUN = ['#ffdc9c', '#fc9f4c', '#e0572f'].map(rgb)
+const dotColor = (down, hot) => mix(BRICK, down < 0.46 ? mix(SUN[0], SUN[1], down / 0.46) : mix(SUN[1], SUN[2], (down - 0.46) / 0.54), hot)
+/** The disc behind him lies in the shadow of the window frame, but it is still red. */
+const shaded = (r, g, b) => r > 60 && r > g * 1.75 && r > b * 2
 const contrast = (a, b) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((p, q) => q - p)
   return (hi + 0.05) / (lo + 0.05)
@@ -61,43 +69,54 @@ async function walk(name) {
     page.evaluate((to) => {
       const { jump, director, dot, ink } = window.__stage
       jump(to)
-      const { x, y, r } = dot.pose
+      const { x, y, r, hot = 0 } = dot.pose
       const scene = director.current()?.id
       // What the header is changing to, not where its short fade is right now.
-      const rgb = (hex) => [1, 3, 5].map((i) => parseInt((hex || '#efe8dc').slice(i, i + 2), 16))
+      const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
       // The circle the next world comes in has to keep the dot inside.
       const twins = [...document.querySelectorAll('[data-flood]')].filter((el) => {
         const [out, cx, cy] = (el.style.visibility !== 'hidden' && el.style.clipPath.match(/[\d.-]+/g)?.map(Number)) || []
         return out > 0 && Math.hypot(cx - x, cy - y) + r > out + 2
       })
-      return { x, y, r, twins: twins.length, ink: { name: rgb(ink.name), nav: rgb(ink.nav) }, where: `${scene} ${director.time(scene).toFixed(2)}` }
+      return { x, y, r, hot, twins: twins.length, ink: ink.colors.map(rgb), where: `${scene} ${director.time(scene).toFixed(2)}` }
     }, y)
+
+  const words = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-header] a')].map((word) => {
+      const { left, right, top, bottom } = word.getBoundingClientRect()
+      const middle = (top + bottom) / 2
+      return { text: word.innerText.trim(), x0: Math.round(left), x1: Math.round(right), y0: Math.round(middle - 11), y1: Math.round(middle + 11) }
+    }),
+  )
 
   const down = []
   for (let i = 0; i <= count; i++) {
     const pose = await go(at(i))
     const { data, info } = await sharp(await page.screenshot({ type: 'png' })).removeAlpha().raw().toBuffer({ resolveWithObject: true })
-    // Orange pixels inside the circle where the dot says it is. Other orange, such as its light on his hair, does not count.
-    let orange = 0
+    // Brick pixels inside the circle where the dot says it is. Other brick, such as its light on his hair, does not count.
+    let brick = 0
     for (let y = Math.max(0, Math.floor(pose.y - pose.r)); y < Math.min(info.height, pose.y + pose.r); y++) {
+      const color = dotColor((y - pose.y + pose.r) / (2 * pose.r), pose.hot)
       for (let x = Math.max(0, Math.floor(pose.x - pose.r)); x < Math.min(info.width, pose.x + pose.r); x++) {
         const p = (y * info.width + x) * 3
-        if (Math.hypot(x - pose.x, y - pose.y) < pose.r && data[p] > 235 && Math.abs(data[p + 1] - 90) < 16 && data[p + 2] < 45) orange++
+        if (Math.hypot(x - pose.x, y - pose.y) >= pose.r) continue
+        if (color.every((v, i) => Math.abs(data[p + i] - v) < 22) || (pose.r > 30 && shaded(data[p], data[p + 1], data[p + 2]))) brick++
       }
     }
-    // The ground behind each half of the header: the middle one of the colours that are not the type itself.
-    const ground = (x0, x1, color) => {
+    // The ground behind each word of the header: the middle one of the colours that are not the type itself.
+    const contrasts = words.map(({ x0, x1, y0, y1 }, i) => {
+      const color = pose.ink[i]
       const behind = []
-      for (let y = 12; y < 40; y += 3) for (let x = x0; x < x1; x += 5) behind.push([...data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3)])
+      for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 3) behind.push([...data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3)])
       behind.sort((a, b) => luminance(a) - luminance(b))
       return contrast(color, behind[Math.floor(behind.length * (luminance(color) > 0.3 ? 0.35 : 0.65))])
-    }
-    const contrasts = [ground(w > 900 ? 40 : 20, w > 900 ? 190 : 66, pose.ink.name), ground(w > 900 ? w - 320 : 150, w - (w > 900 ? 40 : 20), pose.ink.nav)]
-    down.push({ ...pose, orange, contrast: Math.min(...contrasts), half: contrasts[0] < contrasts[1] ? 'name' : 'nav' })
+    })
+    const faintest = contrasts.indexOf(Math.min(...contrasts))
+    down.push({ ...pose, brick, contrast: contrasts[faintest], word: words[faintest].text })
   }
 
-  const hidden = down.filter((p) => p.orange < Math.min(12, Math.PI * p.r * p.r * 0.3))
-  for (const p of hidden.slice(0, 12)) say(`no dot at ${p.where} (x ${p.x.toFixed()}, y ${p.y.toFixed()}, r ${p.r.toFixed(1)}, ${p.orange} px)`)
+  const hidden = down.filter((p) => p.brick < Math.min(12, Math.PI * p.r * p.r * 0.3))
+  for (const p of hidden.slice(0, 12)) say(`no dot at ${p.where} (x ${p.x.toFixed()}, y ${p.y.toFixed()}, r ${p.r.toFixed(1)}, ${p.brick} px)`)
 
   const double = down.filter((p) => p.twins)
   for (const p of double.slice(0, 8)) say(`two dots at ${p.where}`)
@@ -118,7 +137,7 @@ async function walk(name) {
 
   const faint = down.filter((p) => p.contrast < 4.5)
   const long = faint.filter((p) => down[down.indexOf(p) + 1]?.contrast < 4.5)
-  for (const p of long.slice(0, 10)) say(`header (${p.half}) hard to read at ${p.where}: ${p.contrast.toFixed(1)} to 1`)
+  for (const p of long.slice(0, 10)) say(`"${p.word}" hard to read at ${p.where}: ${p.contrast.toFixed(1)} to 1`)
 
   bad += late.length + hidden.length + double.length + jumps.length + (off > 1 ? 1 : 0) + long.length
   say(`${count + 1} positions over ${(limit / h).toFixed(1)} screens`)

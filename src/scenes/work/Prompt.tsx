@@ -20,8 +20,8 @@ const HARD = [0.6, 1.4, 2.3, 2.6, 2.76]
 /** The same request, sorted. Words in [brackets] are the visitor's own and fly here from the line above. */
 const PARTS = [
   { label: 'Role', text: 'Senior [web] [developer] [and] [designer].' },
-  { label: 'Context', text: 'A [site] [for] [my] [work]. [from|From] [tbilisi|Tbilisi]. [david|David] [in] [3d|3D], [one] [orange] [dot].' },
-  { label: 'Constraints', text: '[dark|Dark]. [fast|Fast] [on] [phones]. [no|No] [template] [look].' },
+  { label: 'Context', text: 'A [site] [for] [my] [work]. [from|From] [tbilisi|Tbilisi]. [david|David] [in] [3d|3D], [one] [red] [dot].' },
+  { label: 'Constraints', text: '[green|Green] [wall]. [fast|Fast] [on] [phones]. [no|No] [template] [look].' },
   { label: 'Output format', text: '[the|The] [code], scene by scene.' },
 ]
 
@@ -383,9 +383,10 @@ export function Prompt({ project }: { project: Project }) {
       moves={moves}
       frame={frame}
       hard={HARD}
+      place={css.copy}
       still={() => {
         // The finished prompt ends with the dot.
-        const box = root.current!.getBoundingClientRect()
+        const box = root.current!.closest('[data-ground]')!.getBoundingClientRect()
         const mark = [...root.current!.querySelectorAll<HTMLElement>('[data-end]')].pop()!
         const b = mark.getBoundingClientRect()
         const size = parseFloat(getComputedStyle(mark).fontSize)

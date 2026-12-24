@@ -1,7 +1,7 @@
 import { useLayoutEffect, type RefObject } from 'react'
 import { director } from './director'
 import { blend, dot, type Pose } from './dot'
-import { ink, NIGHT, type Ground } from './ink'
+import { ink, WALL, type Ground } from './ink'
 import { getLenis, onTick, remeasure } from './loop'
 import { ease, unlerp } from './math'
 import { aim } from './navigate'
@@ -18,7 +18,7 @@ export function useStops(ref: RefObject<HTMLElement | null>, ground: Ground) {
   useLayoutEffect(() => {
     measureViewport()
     ink.base = ground
-    const restore = () => void (ink.base = NIGHT)
+    const restore = () => void (ink.base = WALL)
     if (viewport.still) return restore
     const root = ref.current!
     let stops: { x: number; y: number; r: number }[] = []

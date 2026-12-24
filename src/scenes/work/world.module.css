@@ -9,8 +9,8 @@
   inset: 0;
 }
 .flood {
-  background: var(--orange);
-  color: var(--black);
+  background: var(--brick);
+  color: var(--chalk);
 }
 .ground {
   background: var(--paper);
@@ -20,9 +20,6 @@
 .stage a,
 .stage button {
   pointer-events: auto;
-}
-.stage ::selection {
-  color: var(--black);
 }
 :global(html:not(.motion)) .ground {
   position: relative;
@@ -103,8 +100,9 @@
   .name {
     font-size: 19vw;
   }
+  /* Its longest line is 7.1 letters' heights wide and has to stay one line. */
   .long .name {
-    font-size: 12.6vw;
+    font-size: min(12.6vw, (100vw - 2 * var(--margin)) / 7.12);
   }
   .summary {
     margin-top: 0.7em;
@@ -117,6 +115,23 @@
   }
   .more {
     margin-top: 0.4em;
+  }
+}
+
+/* The smallest phones */
+@media (max-width: 350px) and (max-aspect-ratio: 1/1) {
+  .copy {
+    top: 72px;
+  }
+  .summary {
+    margin-top: 0.5em;
+    font-size: 16px;
+  }
+  .role {
+    font-size: 14px;
+  }
+  .more {
+    margin-top: 0;
   }
 }
 

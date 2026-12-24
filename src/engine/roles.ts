@@ -19,11 +19,11 @@ export const FACE = {
 /** Where the pen first touches the drawing: the tip of his nose. */
 export const PEN: [number, number, number] = [0.021, FACE.noseTip, 0.455]
 
-/** The one full stop of the typeset page that the dot replaces. Filled in when the page is set. */
-export const pagePeriod = { x: 720, y: 400, row: 0, size: 14, width: 1440 }
+/** The seat among the fruit that stays free for the dot when the collection is laid out. Filled in by the canvas. */
+export const pageSeat = { x: 900, y: 420, r: 30 }
 
-/** How far the lines of the page have slid, in pixels. */
-export const pageDrift = () => (head.leave + head.settle) * viewport.w * 0.16
+/** Where the words of that scene stand, in pixels. The collection keeps clear of it. Filled in by the scene. */
+export const words = { left: 40, right: 660, top: 330, bottom: 570 }
 
 /** The disc behind his head. */
 export function disc(): PoseInput {
@@ -42,7 +42,8 @@ const LEAN = { wide: 0.6, narrow: 0.73 }
 
 /**
  * A ring around his head, seen in the same perspective as he is. Angle 0 is in front of his face.
- * It passes over the crown, not behind it, and stays inside the screen, so the dot is never lost.
+ * It passes over the crown, not behind it, and stays inside the screen, so the dot is never lost. It is always
+ * in front: what grows on his head reaches further than the ring.
  */
 export function orbit(angle: number, radius: number, y: number, size: number): PoseInput {
   const p = project(Math.sin(angle) * radius, y - LEAN[viewport.mobile ? 'narrow' : 'wide'] * Math.cos(angle), Math.cos(angle) * radius, false)
@@ -50,20 +51,11 @@ export function orbit(angle: number, radius: number, y: number, size: number): P
   const middle = head.x * viewport.w
   const room = (p.x > middle ? viewport.w - middle : middle) - size - 10
   const squeeze = Math.min(1, room / (radius * headUnit()))
-  // On a phone his hair reaches the edges of the screen, so there it never goes behind him at all.
-  return { x: clamp(middle + (p.x - middle) * squeeze, r + 8, viewport.w - r - 8), y: p.y, r, front: viewport.mobile || Math.cos(angle) > -0.02 }
+  return { x: clamp(middle + (p.x - middle) * squeeze, r + 8, viewport.w - r - 8), y: p.y, r, front: true }
 }
 
-/** The dot as the full stop of a sentence on the page, sliding along with its line. */
-export function printed(): PoseInput {
-  const p = pagePeriod
-  const way = p.row % 2 === 0 ? 1 : -1
-  const raw = p.x + way * pageDrift() * (0.6 + 0.4 * ((p.row * 0.37) % 1))
-  const x = ((raw % p.width) + p.width) % p.width
-  // Set in a heavier weight than the rest of the page: it is the one mark that matters.
-  const r = p.size * 0.36
-  return { x: x - (p.width - viewport.w) / 2 + r * 0.9, y: p.y - r * 0.8, r }
-}
+/** The dot as one more fruit in the collection. */
+export const seated = (): PoseInput => ({ ...pageSeat })
 
 export function pen(): PoseInput {
   const p = project(...PEN)

@@ -8,14 +8,14 @@
     "dev": "next dev",
     "prebuild": "node scripts/fetch-fonts.mjs",
     "build": "next build",
-    "postbuild": "node scripts/finish-export.mjs && node scripts/todos.mjs",
-    "start": "serve out -l 3000",
+    "postbuild": "node scripts/todos.mjs",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "model": "node scripts/build-model.mjs",
     "stills": "node scripts/stills.mjs",
     "todos": "node scripts/todos.mjs",
-    "check": "node scripts/check-dot.mjs && node scripts/check-nav.mjs && node scripts/check-nav.mjs --mobile && node scripts/check-rest.mjs"
+    "check": "node scripts/check-mail.mjs && node scripts/check-form.mjs && node scripts/check-form.mjs --mobile && node scripts/check-dot.mjs && node scripts/check-nav.mjs && node scripts/check-nav.mjs --mobile && node scripts/check-rest.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",
@@ -36,8 +36,8 @@
     "@types/three": "^0.188.0",
     "eslint": "^9.39.5",
     "eslint-config-next": "^16.5.3",
+    "geotiff": "^3.0.5",
     "playwright": "^1.66.1",
-    "serve": "^14.2.8",
     "sharp": "^0.35.6",
     "three-mesh-bvh": "^0.10.1",
     "typescript": "^6.0.3"

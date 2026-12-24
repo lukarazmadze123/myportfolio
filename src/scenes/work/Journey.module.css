@@ -1,8 +1,28 @@
-.canvas {
+.canvas,
+.view,
+.view canvas,
+.still img {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+.view {
+  background: #22323d;
+}
+/* Without motion one picture of the map stands for the whole way. */
+.still {
+  display: none;
+}
+:global(html:not(.motion)) .still {
+  display: block;
+}
+:global(html:not(.motion)) .view {
+  display: none;
+}
+.still img {
+  object-fit: cover;
+  object-position: 50% 50%;
 }
 /* The copy stands in the sky and keeps low, so the link stands beside the role. */
 .copy {
@@ -20,13 +40,39 @@
 .copy > p:last-of-type {
   margin-top: 0;
 }
+/* On a phone it stands on the ground, under the road. */
 @media (max-aspect-ratio: 1/1) {
   .copy {
-    top: 84px;
-    display: block;
+    top: auto;
+    bottom: var(--bars);
+    display: grid;
+    align-content: center;
     width: auto;
+    height: calc(var(--sill) - var(--bars));
   }
   .copy > p:last-of-type {
-    margin-top: 0.4em;
+    margin-top: 0.2em;
+  }
+  .still img {
+    height: 70%;
+  }
+}
+/* On its side: each line below the other, close together, so the map stays free. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .copy {
+    top: 56px;
+    display: block;
+    line-height: 1.3;
+  }
+  .copy > h3 {
+    font-size: 38px;
+  }
+  .copy > p {
+    margin-top: 2px;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .copy > p:last-of-type {
+    margin-top: 2px;
   }
 }

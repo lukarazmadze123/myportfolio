@@ -2,16 +2,16 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'meshoptimizer'
 import { breathe } from '@/engine/breathe'
-import { seeded } from '@/engine/math'
 import { PEN } from '@/engine/roles'
+import { seatThings, type Seat } from './collection'
 import type { Quality } from './quality'
 
-/** What David is made of in his three states. The stone, the letters and the wires share the same vertices. */
+/** What David is made of in his three states: stone, things that sit on it, and lines between its vertices. */
 export interface Shape {
   surface: THREE.BufferGeometry
   /** The same stone in an eighth of the triangles. */
   sketch: Uint32Array
-  letters: THREE.InstancedBufferGeometry
+  seats: Seat[]
   cage: THREE.InstancedBufferGeometry
 }
 
@@ -66,71 +66,12 @@ export async function loadHead(quality: Quality, progress: (share: number) => vo
 }
 
 /** Needs the surface with its baked spots. Works in small steps, so the page stays awake. */
-export async function buildShape(parts: Parts, glyphs: number): Promise<Shape> {
-  const chosen = pickPoints(parts, glyphs)
-  await breathe()
-  const letters = buildLetters(parts, chosen)
+export async function buildShape(parts: Parts, things: number): Promise<Shape> {
+  const seats = seatThings(parts, things)
   await breathe()
   const cage = buildCage(parts)
   await breathe()
-  return { surface: parts.surface, sketch: parts.points, letters, cage }
-}
-
-/** Cage vertices first, then an even selection of the other points. */
-function pickPoints({ cage, points }: Parts, limit: number) {
-  const nodes = [...new Set(cage)]
-  const taken = new Set(nodes)
-  const rest = [...new Set(points)].filter((v) => !taken.has(v))
-  const random = seeded(11)
-  const shuffle = (list: number[]) => {
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1))
-      ;[list[i], list[j]] = [list[j], list[i]]
-    }
-    return list
-  }
-  return Uint32Array.from([...shuffle(nodes), ...shuffle(rest)].slice(0, limit))
-}
-
-function buildLetters({ surface, cage }: Parts, chosen: Uint32Array) {
-  const count = chosen.length
-  const nodes = new Set(cage)
-  const position = surface.getAttribute('position')
-  const normal = surface.getAttribute('normal')
-  const bake = surface.getAttribute('aBake')
-  const front = surface.getAttribute('aFront')
-  const random = seeded(23)
-  const point = new Float32Array(count * 3)
-  const normals = new Float32Array(count * 3)
-  const ao = new Float32Array(count)
-  const seed = new Float32Array(count * 4)
-  const node = new Float32Array(count)
-  const fronts = new Float32Array(count)
-  for (let i = 0; i < count; i++) {
-    const v = chosen[i]
-    point.set([position.getX(v), position.getY(v), position.getZ(v)], i * 3)
-    normals.set([normal.getX(v), normal.getY(v), normal.getZ(v)], i * 3)
-    ao[i] = bake.getX(v)
-    fronts[i] = front.getX(v)
-    seed.set([random(), random(), random(), random()], i * 4)
-    node[i] = nodes.has(v) ? 1 : 0
-  }
-  const g = new THREE.InstancedBufferGeometry()
-  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0]), 3))
-  g.setIndex([0, 1, 2, 0, 2, 3])
-  const add = (name: string, array: Float32Array, size: number) => g.setAttribute(name, new THREE.InstancedBufferAttribute(array, size))
-  add('aPoint', point, 3)
-  add('aNormal', normals, 3)
-  add('aAo', ao, 1)
-  add('aSeed', seed, 4)
-  add('aNode', node, 1)
-  add('aFront', fronts, 1)
-  add('aSlot', new Float32Array(count * 2), 2)
-  add('aRow', new Float32Array(count), 1)
-  add('aUv', new Float32Array(count * 4), 4)
-  add('aBox', new Float32Array(count * 4), 4)
-  g.instanceCount = count
-  return g
+  return { surface: parts.surface, sketch: parts.points, seats, cage }
 }
 
 function buildCage({ surface, cage }: Parts) {

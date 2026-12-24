@@ -19,7 +19,9 @@ try {
   const { projects, isTodo } = await import('../src/content/projects.ts')
   const { site, siteTodos } = await import('../src/config/site.ts')
   if (/localhost|example\.com/.test(site.url)) open.push('NEXT_PUBLIC_SITE_URL is not set: link previews and the sitemap point to localhost')
-  if (!site.web3formsKey) open.push('NEXT_PUBLIC_WEB3FORMS_KEY is not set: the form opens the mail app instead of sending')
+  const unset = ['RESEND_API_KEY', 'CONTACT_TO_EMAIL', 'CONTACT_FROM_EMAIL'].filter((name) => !process.env[name])
+  if (unset.length) open.push(`${unset.join(', ')} not set: the form opens the mail app instead of sending`)
+  if (/@resend\.dev$/.test(process.env.CONTACT_FROM_EMAIL ?? '')) open.push('The contact form sends from onboarding@resend.dev, which only delivers to the owner of the Resend account')
   open.push(...siteTodos)
   for (const project of projects) {
     const { problem, work, result } = project.study
@@ -41,7 +43,7 @@ const walk = (dir) => {
     else if (info.size > 3_000_000) heavy.push(`${file} weighs ${(info.size / 1e6).toFixed(1)} MB and would be uploaded with the site`)
   }
 }
-if (existsSync('out')) walk('out')
+walk('public')
 open.push(...heavy)
 
 if (open.length) console.log(`\nStill open before going live:\n${open.map((line) => `  - ${line}`).join('\n')}\n`)

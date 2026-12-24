@@ -42,7 +42,7 @@ export function skipIntro() {
  * lets go, and lands as the period. The sentence is only finished when the site is.
  */
 export function playIntro(headline: HTMLElement, ringElement: HTMLElement) {
-  const letters = headline.querySelectorAll('[data-word="intent"] [data-char]')
+  const word = headline.querySelector('[data-word="intent"]')
   const state = { filled: 0.04, fall: 0, squash: 0 }
   const place = () => {
     const p = waiting(RING())
@@ -96,8 +96,8 @@ export function playIntro(headline: HTMLElement, ringElement: HTMLElement) {
     .to(state, { squash: 1, duration: 0.05, ease: 'power2.out' }, landing - 0.02)
     .to(state, { squash: 0, duration: 0.32, ease: 'elastic.out(1.1, 0.4)' }, '>')
     // The word feels it land.
-    .to(letters, { yPercent: 2.6, duration: 0.07, ease: 'power2.out', stagger: { each: 0.018, from: 'end' } }, landing)
-    .to(letters, { yPercent: 0, duration: 0.7, ease: 'elastic.out(1, 0.45)', stagger: { each: 0.018, from: 'end' } }, landing + 0.07)
+    .to(word, { yPercent: 2.2, duration: 0.07, ease: 'power2.out' }, landing)
+    .to(word, { yPercent: 0, duration: 0.6, ease: 'elastic.out(1, 0.5)' }, landing + 0.07)
     .to(intro, { light: 1, duration: 2.1, ease: 'power2.inOut' }, 0.15)
     .add(() => {
       dot.override = null
@@ -117,7 +117,7 @@ export function playIntro(headline: HTMLElement, ringElement: HTMLElement) {
     tl.kill()
     if (!intro.played) dot.override = null
     gsap.set(ringElement, { autoAlpha: 0 })
-    gsap.set(letters, { clearProps: 'transform' })
+    gsap.set(word, { clearProps: 'transform' })
     // Left the page half way through: David is simply there next time.
     if (released) {
       intro.light = 1

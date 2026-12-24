@@ -5,74 +5,99 @@ import { viewport } from './viewport'
 /** Everything the renderer needs to know about David at one moment. */
 const wide = {
   /** Where the middle of the face sits on screen, 0..1 from the top left. */
-  x: 0.815,
-  y: 0.49,
+  x: 0.785,
+  y: 0.54,
   /** Height of the whole bust in screens. Growing it moves the camera in, it does not scale the model. */
-  h: 1.22,
+  h: 1.26,
   yaw: -1.04,
   pitch: 0.02,
   roll: 0,
-  /** Key light: strength, position in head units (y up, z towards the visitor) and what it points at. */
-  key: 1,
-  lx: -1.05,
-  ly: 1.32,
-  lz: 1.8,
-  ax: -0.24,
-  ay: -0.16,
-  az: 0.3,
-  /** Half angle of the lamp in degrees. */
-  cone: 13.5,
-  fillLight: 0.045,
-  /** Orange bounce from the disc behind him. */
+  /** The sun: its strength, and how far to the right and up it stands for every step towards the visitor. */
+  sun: 1,
+  sx: -0.76,
+  sy: 0.37,
+  /** 1 is the red light of a low sun, 0 is the middle of the day. */
+  dusk: 0,
+  /** What is left in the shade: the sky over the street and what the pavement throws back. */
+  sky: 1,
+  /** How far the wall has gone up behind him, in screens. */
+  pan: 0,
+  /** Red bounce from the disc behind him. */
   rim: 0,
-  /** Marble leaving the face as letters, and marble returning from the base up. */
+  /** Marble leaving the head, and marble returning from the base up. */
   breakup: 0,
   fill: 0,
-  /** Letters: visible, leaving the face, coming home, shrinking into drawing nodes. */
-  glyphs: 0,
+  /** The things he is made of: standing in for the stone, on their way to the wall, coming home, shrinking into drawing nodes. */
+  things: 0,
   leave: 0,
   settle: 0,
   shrink: 0,
   /** Blueprint: lines growing, lines giving way to stone. */
   cage: 0,
   cageOut: 0,
-  /** How far the cursor owns the lamp. */
+  /** The dot as a lamp. The sun has to be down by then: there is one light at a time. */
   lamp: 0,
 }
 
 export type HeadState = typeof wide
 export type HeadCue = Cue<HeadState>
 
-const narrow: HeadState = { ...wide, x: 0.6, y: 0.6, h: 0.72, ay: -0.02, cone: 11 }
+const narrow: HeadState = { ...wide, x: 0.6, y: 0.6, h: 0.72 }
 
 export const headTrack = new Track<HeadState>({ ...wide })
 export const head = headTrack.state
 /** Where he stands on the first screen. */
 export const headRest = (mobile: boolean) => (mobile ? narrow : wide)
 
-/** The word that hangs in his hair, and where the text below him begins. In pixels. */
+/** Low enough for the lower edge of the screen to cut his neck, `h` screens tall. */
+const NECK = (h: number) => 1.004 - h * 0.37
+
+/** How far he reaches above the middle of his face, in shares of his height: his hair, and the town of things on it. */
+export const CROWN = { hair: 0.376, town: 0.556 }
+/** The links of the header end here, in pixels. */
+export const LINKS = 46
+const tallest = (crown: number) => (1.004 - LINKS / viewport.h) / (0.37 + crown)
+
+/** On a wide screen he stands on its lower edge, `h` screens tall or as tall as there is room for under the header. */
+export function standing(x: number, h: number, crown = CROWN.hair) {
+  const tall = () => Math.min(h, tallest(crown))
+  return { x, h: tall, y: () => NECK(tall()) }
+}
+
+/**
+ * On a phone he stands behind the parapet, `h` screens tall or as tall as there is room for between it and
+ * what is above him. Both in pixels: the height of the parapet, and where the room begins.
+ */
+export function behindSill(x: number, h: number, sill = () => viewport.sill, top = () => 66) {
+  const tall = () => Math.min(h, (viewport.h - sill() - top()) / viewport.h / 0.73)
+  return { x, h: tall, y: () => 1.012 - sill() / viewport.h - tall() * 0.37 }
+}
+
+/** The box of the headline, and where the ground under him begins. In pixels. */
 export interface Anchor {
-  left: number
   right: number
-  baseline: number
+  bottom: number
   floor: number
 }
 
 /**
- * David belongs to the headline, not to the window: whatever the shape of the screen, the same letters
- * hang in the same curls. The numbers are head units, taken from the 1440 and 390 pixel compositions.
- * Returns how well that worked, 0..1.
+ * David belongs to the headline, not to the window: whatever the shape of the screen,
+ * he stands clear of the words and looks at them. On a phone he stands under them, behind the parapet.
  */
-export function anchorHead({ left, right, baseline, floor }: Anchor) {
+export function anchorHead({ right, bottom, floor }: Anchor) {
   const { w, h, mobile } = viewport
-  const unit = mobile ? clamp(floor - baseline, h * 0.2, h * 0.5) : h * 0.61 * Math.min(1, (w / h / 1.6) ** 1.4)
-  const wish = (mobile ? left + unit * 0.714 : right - unit * 0.147) / w
   const rest = headRest(mobile)
+  if (mobile) {
+    const unit = Math.min((floor - bottom) / 1.3, w * 0.8)
+    rest.h = (unit * 2) / h
+    rest.x = 0.6
+    rest.y = (floor - unit * 0.62) / h
+    return
+  }
+  const unit = Math.min(h * 0.63, w * 0.42, (tallest(CROWN.hair) * h) / 2)
   rest.h = (unit * 2) / h
-  // On a phone held sideways the text needs the room in front of his mouth.
-  rest.x = mobile ? clamp(wish, 0.46, 0.66) : clamp(wish, h > 520 ? 0.58 : 0.62, 0.83)
-  rest.y = (baseline + unit * (mobile ? 0.484 : 0.298)) / h
-  return 1 - clamp((Math.abs(rest.x - wish) * w) / unit / 0.3)
+  rest.x = clamp((right + unit * 0.78) / w, 0.66, 0.8)
+  rest.y = NECK(rest.h)
 }
 
 export const FOV = 24

@@ -1,12 +1,12 @@
 import localFont from 'next/font/local'
 
-export const boska = localFont({
-  src: '../fonts/Boska-Variable.woff2',
-  variable: '--font-boska',
-  weight: '200 900',
+export const cabinet = localFont({
+  src: '../fonts/CabinetGrotesk-Variable.woff2',
+  variable: '--font-cabinet',
+  weight: '100 900',
   display: 'swap',
   preload: true,
-  fallback: ['Georgia', 'serif'],
+  fallback: ['Helvetica Neue', 'Arial', 'sans-serif'],
 })
 
 export const switzer = localFont({

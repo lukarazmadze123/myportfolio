@@ -37,7 +37,7 @@
 }
 .blank strong {
   font-family: var(--display);
-  font-weight: 500;
+  font-weight: 600;
   font-size: calc(var(--wide) * 1cqw);
   line-height: 0.94;
   letter-spacing: -0.025em;

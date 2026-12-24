@@ -1,11 +1,4 @@
 @font-face {
-  font-family: 'Noto Serif Georgian';
-  src: url('../fonts/NotoSerifGeorgian.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-  unicode-range: U+10A0-10FF, U+1C90-1CBA, U+1CBD-1CBF, U+2D00-2D2F;
-}
-@font-face {
   font-family: 'Noto Sans Georgian';
   src: url('../fonts/NotoSansGeorgian.woff2') format('woff2');
   font-weight: 100 900;
@@ -14,24 +7,32 @@
 }
 
 :root {
-  --black: #060505;
-  --ivory: #efe8dc;
-  --orange: #ff5a12;
-  --stone: #8f877d;
+  /* A painted house in old Tbilisi: pine for the depth of the shade, chalk for what is written on the wall, brick for the dot. */
+  --pine: #13201b;
+  --chalk: #eef0e8;
+  --brick: #b8412a;
+  --stone: #93a098;
+  /* The wall in the sun, as it looks from far away. The picture of it repeats after one tile. */
+  --paint: #47705f;
+  --tile: 900px;
 
-  --display: var(--font-boska), 'Noto Serif Georgian', Georgia, serif;
+  --display: var(--font-cabinet), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
   --text: var(--font-switzer), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
 
   --margin: clamp(20px, 2.78vw, 56px);
   /* How much the toolbars of a phone may cover at the bottom of a pinned stage. */
   --bars: 0px;
+  /* The parapet at the bottom of a phone. David stands behind it and the words stand on it. */
+  --sill: 0px;
   --body: clamp(17px, 1.32vw, 21px);
   --small: clamp(15px, 1.06vw, 17px);
 
   /* Layers. The dot moves between the two dot layers, everything else stays put. */
+  --z-wall: 5;
   --z-back: 10;
   --z-dot-back: 20;
   --z-canvas: 30;
+  --z-sill: 33;
   --z-front: 35;
   --z-world: 40;
   --z-sky: 48;
@@ -53,19 +54,21 @@
 }
 
 html {
-  background: var(--black);
-  color: var(--ivory);
+  background: var(--pine);
+  color: var(--chalk);
   font-family: var(--text);
   font-size: 16px;
   -webkit-text-size-adjust: 100%;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  scrollbar-color: #3a3530 var(--black);
+  scrollbar-color: #45594f var(--pine);
 }
 
 body {
   min-height: 100svh;
   overflow-x: clip;
+  /* Nothing here scrolls sideways. Otherwise a finger that sweeps the things aside would lead back to the page before. */
+  touch-action: pan-y pinch-zoom;
   font-size: var(--body);
   line-height: 1.5;
 }
@@ -74,9 +77,9 @@ h1,
 h2,
 h3 {
   font-family: var(--display);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 0.96;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.022em;
   text-wrap: balance;
 }
 
@@ -108,8 +111,8 @@ canvas {
 }
 
 ::selection {
-  background: var(--orange);
-  color: var(--black);
+  background: var(--brick);
+  color: var(--chalk);
 }
 
 :focus-visible {
@@ -130,8 +133,8 @@ canvas {
 .button {
   display: inline-block;
   padding: 0.86em 1.5em 0.9em;
-  background: var(--ivory);
-  color: var(--black);
+  background: var(--chalk);
+  color: var(--pine);
   font-weight: 500;
   font-size: var(--small);
   line-height: 1.2;
@@ -208,13 +211,68 @@ html:not(.js) .stage canvas {
   margin-top: -100lvh;
 }
 
-/* A scene that rehearses, see engine/rehearse. The sheet in front of it is not quite black,
-   or the browser would notice that nobody can see the scene and not draw it. */
-.sheet {
+/* The wall of the first scenes. It moves with the words that are painted on it. The sun on it comes from
+   the canvas; until that is ready the whole wall lies in the shade. */
+.wall,
+.shade {
+  display: none;
+}
+.motion .wall {
+  display: block;
   position: fixed;
-  inset: 0;
-  z-index: 2;
-  background: rgb(6 5 5 / 0.998);
+  inset: 0 0 auto;
+  z-index: var(--z-wall);
+  height: calc(100lvh + var(--tile));
+  background: var(--paint) url('/textures/wall.webp') 0 0 / var(--tile);
+  will-change: transform;
+}
+.motion .shade {
+  display: block;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-wall);
+  height: 100lvh;
+  background: #0a1210;
+  opacity: 0.54;
+  pointer-events: none;
+}
+
+/* The same plaster, turned away from the sun. Its upper edge still catches some. */
+.sill {
+  display: none;
+}
+@media (max-aspect-ratio: 1/1) {
+  :root {
+    --sill: calc(var(--bars) + max(208px, 20svh));
+  }
+  .motion .sill {
+    display: block;
+    position: fixed;
+    top: calc(100lvh - var(--sill));
+    left: 0;
+    right: 0;
+    height: var(--sill);
+    z-index: var(--z-sill);
+    pointer-events: none;
+  }
+  .ledge,
+  html:not(.motion) [data-ledge] {
+    background: #37433d url('/textures/wall.webp') 40% 0 / var(--tile);
+    background-blend-mode: multiply;
+    border-top: 2px solid #5f8a76;
+    box-shadow: 0 -10px 28px rgb(8 16 13 / 0.4);
+  }
+}
+@media (max-width: 350px) and (max-aspect-ratio: 1/1) {
+  :root {
+    --sill: calc(var(--bars) + 232px);
+  }
+}
+
+/* A scene that rehearses, see engine/rehearse. It plays under the wall, which is not quite solid meanwhile,
+   or the browser would notice that nobody can see the scene and not draw it. */
+.rehearsal .wall {
+  opacity: 0.998;
 }
 .motion .stage.rehearsing {
   z-index: 1;
@@ -246,8 +304,8 @@ html:not(.js) .stage canvas {
 .motion .canvas {
   display: block;
   position: fixed;
-  inset: 0 auto auto 0;
-  width: 100vw;
+  /* From edge to edge, but not under the scroll bar as with 100vw. */
+  inset: 0 0 auto;
   height: 100lvh;
   z-index: var(--z-canvas);
   pointer-events: none;
@@ -277,30 +335,40 @@ html:not(.js) .stage canvas {
   top: 0;
   left: 0;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--brick);
   z-index: var(--z-dot);
   pointer-events: none;
   contain: strict;
 }
 
-/* The place of a full stop, waiting for the dot. Sized like the period of Boska Medium. */
+/* Over Tbilisi it is the evening sun: bright above, red where the air is thick. */
+.motion .dot,
+.still-dot {
+  background-image: linear-gradient(
+    color-mix(in srgb, #ffdc9c var(--hot, 0%), var(--brick)),
+    color-mix(in srgb, #fc9f4c var(--hot, 0%), var(--brick)) 46%,
+    color-mix(in srgb, #e0572f var(--hot, 0%), var(--brick))
+  );
+}
+
+/* The place of a full stop, waiting for the dot. Measured from the period of Cabinet Grotesk. */
 .stop {
   display: inline-block;
-  width: 0.1055em;
-  height: 0.1055em;
-  margin-left: 0.042em;
-  vertical-align: -0.01em;
+  width: 0.132em;
+  height: 0.132em;
+  margin-left: 0.045em;
+  vertical-align: 0;
   border-radius: 50%;
 }
 html:not(.motion) .stop {
-  background: var(--orange);
+  background: var(--brick);
 }
 
 .still-dot {
   position: absolute;
   z-index: 4;
   border-radius: 50%;
-  background: var(--orange);
+  background-color: var(--brick);
 }
 
 [data-scene]:focus {
@@ -340,7 +408,7 @@ html:not(.motion) .stop {
   z-index: 2;
   animation: none;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--brick);
 }
 ::view-transition-image-pair(dot) {
   display: none;
@@ -351,7 +419,7 @@ html:not(.motion) .stop {
   animation-timing-function: cubic-bezier(0.65, 0, 0.2, 1);
 }
 
-/* On the way to a scene that stands on the orange, the circle that opens is the dot. */
+/* On the way to a scene that stands on the brick, the circle that opens is the dot. */
 .flooded .dot {
   view-transition-name: none;
 }
@@ -393,15 +461,6 @@ html:not(.motion) .stop {
   }
   to {
     z-index: 3;
-  }
-}
-/* His neck ends in the dark, but the ground may still be orange, and on phones there is text below it. */
-::view-transition-new(david) {
-  mask: linear-gradient(#000 74%, transparent 98%);
-}
-@media (max-aspect-ratio: 1/1) {
-  ::view-transition-new(david) {
-    mask: linear-gradient(#000 56%, transparent 71%);
   }
 }
 @keyframes arrive {

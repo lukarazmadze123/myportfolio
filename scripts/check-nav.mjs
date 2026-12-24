@@ -44,8 +44,15 @@ const open = async (path) => {
 /** A dev server compiles a page when it is opened for the first time, so wait for the page and not for the clock. */
 const settle = async (path) => {
   if (path) await page.waitForURL((u) => u.pathname.startsWith(path), { timeout: 30000 }).catch(() => undefined)
-  await page.waitForFunction(() => !window.__stage.dot.override).catch(() => undefined)
-  await page.waitForTimeout(250)
+  // The address changes before the dot takes off, so one look at a resting dot is not enough.
+  await page.evaluate(() => (window.__calm = 0))
+  await page
+    .waitForFunction(() => {
+      const now = performance.now()
+      window.__calm = window.__stage.dot.override ? 0 : window.__calm || now
+      return window.__calm && now - window.__calm > 400
+    })
+    .catch(() => undefined)
 }
 const go = (scene, time) => page.evaluate(([s, t]) => window.__stage.jump(window.__stage.director.at(s, t)), [scene, time])
 
@@ -67,6 +74,9 @@ const film = async (action, path) => {
   for (let i = 1; i < frames.length; i++) longest = Math.max(longest, Math.hypot(frames[i][0] - frames[i - 1][0], frames[i][1] - frames[i - 1][1]))
   return longest / Math.hypot(device.viewport.width, device.viewport.height)
 }
+
+// The last scene has a list of links as well.
+const menu = page.locator('header').getByRole('navigation')
 
 await open('/')
 await page.waitForTimeout(2600)
@@ -103,7 +113,7 @@ await open('/work/geoway-travel/')
 await page.waitForTimeout(1700)
 s = await state()
 expect('a case study can be opened directly', s.onTitle === true, JSON.stringify(s))
-await page.getByRole('navigation').getByRole('link', { name: 'Contact' }).click()
+await menu.getByRole('link', { name: 'Contact' }).click()
 await page.waitForSelector('[data-scene=opening]')
 await settle()
 s = await state()
@@ -112,7 +122,7 @@ expect('the header leads from there to a scene', s.scene === 'contact' && Math.a
 // From a light page to a black one: the header has to change its colour with it.
 await open('/work/tortini/')
 await page.waitForTimeout(1700)
-await page.getByRole('navigation').getByRole('link', { name: 'Skills' }).click()
+await menu.getByRole('link', { name: 'Skills' }).click()
 await page.waitForSelector('[data-scene=opening]')
 await settle()
 const light = await page.evaluate(() =>
@@ -121,7 +131,7 @@ const light = await page.evaluate(() =>
 expect('and is readable there', light.every((l) => l > 180), light.map(Math.round).join(' and '))
 
 // The address says #work, but by now the visitor is two projects further.
-await page.getByRole('navigation').getByRole('link', { name: 'Work' }).click()
+await menu.getByRole('link', { name: 'Work' }).click()
 await page.waitForTimeout(1100)
 await go('work-geoway-travel', 2.8)
 await page.waitForTimeout(300)

@@ -18,8 +18,8 @@ export function composeStill(el: HTMLElement, draw: () => void, pose?: () => Pos
     measureViewport()
     draw()
     if (!pose) return
-    const { x, y, r } = pose()
-    mark.style.cssText = `left:${x - r}px;top:${y - r}px;width:${r * 2}px;height:${r * 2}px`
+    const { x, y, r, hot = 0 } = pose()
+    mark.style.cssText = `left:${x - r}px;top:${y - r}px;width:${r * 2}px;height:${r * 2}px;--hot:${hot * 100}%`
   }
   compose()
   // Text that the picture refers to may still change its type.

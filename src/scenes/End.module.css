@@ -1,0 +1,95 @@
+/* It lies under the brick from the moment the form begins to leave. */
+:global(.motion) section.end:global(.scene) {
+  margin-top: -100lvh;
+}
+
+.words {
+  font-family: var(--display);
+  font-weight: 600;
+}
+
+.board {
+  position: absolute;
+  left: var(--margin);
+  bottom: calc(var(--bars) + clamp(28px, 5.2svh, 52px));
+  display: grid;
+  gap: 28px;
+  pointer-events: auto;
+}
+.note:empty {
+  display: none;
+}
+.lists {
+  display: flex;
+  gap: clamp(48px, 7vw, 112px);
+}
+.board h2 {
+  margin-bottom: 8px;
+  font: 600 clamp(20px, 1.5vw, 24px) / 1.2 var(--display);
+}
+.board a {
+  text-decoration-thickness: 1px;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.24em;
+  transition: text-decoration-color 0.2s;
+}
+.board a:hover {
+  text-decoration-color: currentColor;
+}
+.lists a {
+  display: block;
+  width: fit-content;
+  padding-block: 4px;
+}
+.last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 28px;
+  font-size: var(--small);
+}
+.last a {
+  text-decoration-color: currentColor;
+}
+.last a:hover {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .board {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    gap: 16px;
+    padding: 24px var(--margin) calc(var(--bars) + 20px);
+  }
+  .lists {
+    gap: 40px;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+  .lists a {
+    padding-block: 6px;
+  }
+  .last {
+    font-size: 14px;
+  }
+  .last a {
+    padding-block: 4px;
+  }
+}
+
+/* A phone on its side */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .board {
+    gap: 12px;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .board h2 {
+    margin-bottom: 0;
+  }
+  .lists a {
+    padding-block: 2px;
+  }
+}

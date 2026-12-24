@@ -5,7 +5,7 @@ import { useLayoutEffect, ViewTransition, type CSSProperties, type ReactNode } f
 import { worldVars, type Project } from '@/content/projects'
 import { director } from '@/engine/director'
 import type { DotMove, PoseInput } from '@/engine/dot'
-import { ink, ORANGE } from '@/engine/ink'
+import { BRICK, ink } from '@/engine/ink'
 import { bring, type Manner } from '@/engine/lines'
 import { onTick } from '@/engine/loop'
 import { rehearse } from '@/engine/rehearse'
@@ -24,7 +24,7 @@ export interface WorldProps {
   lenMobile: number
   rest: number
   timing?: WipeTiming
-  /** Shown on the orange itself, before the world opens. */
+  /** Shown on the brick itself, before the world opens. */
   flood?: ReactNode
   /** When the copy arrives and leaves, and how. */
   copy: [number, number]
@@ -65,7 +65,7 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
   useLayoutEffect(() => {
     const el = ref.current!
     if (viewport.still) return composeStill(el, () => frame?.(rest, el), still)
-    const orange = el.querySelector<HTMLElement>('[data-flood]')!
+    const brick = el.querySelector<HTMLElement>('[data-flood]')!
     const ground = el.querySelector<HTMLElement>('[data-ground]')!
     let state = ''
     const forget = rehearse([el.querySelector<HTMLElement>('.stage')!], (hard ?? [0.6, rest]).map((t) => ({ play: () => frame?.(t, el), opening: t < timing.open[1] })))
@@ -77,13 +77,13 @@ export function World({ project, len, lenMobile, rest, timing = WIPE, flood, cop
       const next = w.full ? 'full' : `${w.x.toFixed(1)} ${w.y.toFixed(1)} ${w.out.toFixed(1)} ${w.inner.toFixed(1)}`
       if (next !== state) {
         state = next
-        orange.style.visibility = w.full || w.out <= 0 ? 'hidden' : 'visible'
-        orange.style.clipPath = `circle(${w.out.toFixed(1)}px at ${w.x.toFixed(1)}px ${w.y.toFixed(1)}px)`
+        brick.style.visibility = w.full || w.out <= 0 ? 'hidden' : 'visible'
+        brick.style.clipPath = `circle(${w.out.toFixed(1)}px at ${w.x.toFixed(1)}px ${w.y.toFixed(1)}px)`
         ground.style.clipPath = w.full ? 'none' : `circle(${w.inner.toFixed(1)}px at ${w.x.toFixed(1)}px ${w.y.toFixed(1)}px)`
         // Once it is open it also covers the links of the world below.
         ground.style.pointerEvents = w.full ? 'auto' : ''
       }
-      if (w.out > 0) ink.cover(ORANGE, { x: w.x, y: w.y, r: w.out })
+      if (w.out > 0) ink.cover(BRICK, { x: w.x, y: w.y, r: w.out })
       if (w.inner > 0) {
         ink.cover(project.world, w.full ? undefined : { x: w.x, y: w.y, r: w.inner })
         frame?.(director.time(id), el)

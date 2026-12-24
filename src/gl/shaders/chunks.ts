@@ -26,7 +26,7 @@ float fbm(vec3 p) {
 
 /**
  * When a spot on the head takes part in a change, 0..1. Worked out once (see spots.ts) and shared
- * by stone, letters and lines, so all three always agree on where the edge between two states is.
+ * by stone, things and lines, so all three always agree on where the edge between two states is.
  */
 export const FRONTS = /* glsl */ `
 const float PI = 3.14159265;
@@ -43,31 +43,49 @@ float frontFill(vec3 p) {
 }
 `
 
-/** The scan ends in a torn edge below the neck. He comes out of the dark instead. */
-export const DARK = /* glsl */ `
-float outOfDark(vec3 p) { return smoothstep(-.735, -.47, p.y); }
+/** The cast is broken below the neck, so he is cut off clean above that. On a wide screen its edge does this before. */
+export const ENDS = /* glsl */ `
+float still(vec3 p) { return smoothstep(-.742, -.722, p.y); }
 `
 
-/** One hard lamp: the same function lights stone and letters. */
+/** Where the wall stands, counted from the middle of his head. */
+export const WALL = -1.1
+/** How steeply the shadows of level boards fall, because the sun comes in from the side. */
+export const SLANT = 0.2
+
+/**
+ * One light at a time: the sun, which comes through a studio window, or the dot as a lamp.
+ * The same functions light the stone, the wall and everything in the air between them.
+ */
 export const LIGHT = /* glsl */ `
+/* Where the light stands, in head units. The sun is simply very far away. */
 uniform vec3 uKey;
-uniform float uPower;
-uniform float uFillLight;
+uniform float uSun;
+/* 1 when the sun is low and red. */
+uniform float uDusk;
+uniform float uLamp;
+/* What is left where neither of them reaches. */
+uniform float uSky;
 uniform highp sampler2DShadow uShadow;
 uniform mat4 uShadowMatrix;
 uniform float uShadowTexel;
-uniform vec3 uAim;
-uniform vec2 uCone;
+uniform float uBias;
+uniform sampler2D uWindow;
+/* Corner and size of one storey of the window, as its shadow lies on the wall. */
+uniform vec4 uPane;
+const float WALL = ${WALL.toFixed(2)};
 
 vec3 shadowCoord(vec3 world, vec3 n) {
   vec4 c = uShadowMatrix * vec4(world + n * .011, 1.);
   return c.xyz / c.w * .5 + .5;
 }
-/* A theatre spot: bright where it points, gone a hand's width further. */
-float falloff(vec3 world) {
-  vec3 ray = world - uKey;
-  float d = length(ray);
-  float cone = smoothstep(uCone.y, uCone.x, dot(ray / d, normalize(uAim - uKey)));
-  return cone * 5.2 / (1.4 + d * d);
+/* Follows the light through a point until it meets the wall. */
+vec2 onWall(vec3 p) { return uKey.xy + (p.xy - uKey.xy) * (WALL - uKey.z) / (p.z - uKey.z); }
+/* What the window lets through. */
+float through(vec2 wall) {
+  vec2 at = wall - uPane.xy;
+  return texture(uWindow, vec2(at.x, at.y + at.x * ${SLANT.toFixed(2)}) / uPane.zw).r;
 }
+float sunOn(vec3 p) { return uSun > .001 ? uSun * through(onWall(p)) : 0.; }
+float lampOn(vec3 p) { vec3 ray = p - uKey; return uLamp * 5.2 / (1.4 + dot(ray, ray)); }
 `

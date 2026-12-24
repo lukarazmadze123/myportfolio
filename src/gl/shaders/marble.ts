@@ -1,5 +1,5 @@
 import { VEIN_RANGE } from '../spots'
-import { DARK, LIGHT, NOISE } from './chunks'
+import { ENDS, LIGHT, NOISE } from './chunks'
 
 export const marbleVertex = /* glsl */ `
 invariant gl_Position;
@@ -7,6 +7,8 @@ in vec3 aSmooth;
 in vec4 aBake;
 in vec2 aFront;
 in vec4 aVein;
+uniform float uBreak;
+uniform float uFill;
 ${LIGHT}
 out vec3 vWorld;
 out vec3 vNormal;
@@ -18,7 +20,9 @@ out vec2 vFront;
 out vec3 vVein;
 
 void main() {
-  vec4 world = modelMatrix * vec4(position, 1.);
+  /* Where the stone has broken off, a dark core is left a little further in, for the things to sit on. */
+  float taken = smoothstep(0., .05, uBreak * 1.04 - .02 - aFront.x) * step(uFill, .0001);
+  vec4 world = modelMatrix * vec4(position - normal * .045 * taken, 1.);
   mat3 turn = mat3(modelMatrix);
   vWorld = world.xyz;
   vNormal = normalize(turn * normal);
@@ -36,12 +40,13 @@ export const marbleFragment = /* glsl */ `
 precision highp float;
 ${NOISE}
 ${LIGHT}
-${DARK}
+${ENDS}
 uniform vec3 uEye;
 uniform vec3 uRimColor;
 uniform float uRim;
 uniform float uBreak;
 uniform float uFill;
+uniform float uGone;
 uniform float uExposure;
 in vec3 vWorld;
 in vec3 vNormal;
@@ -54,7 +59,7 @@ in vec3 vVein;
 out vec4 outColor;
 
 /* Written out instead of a loop, because Direct3D warns about comparing depths in one. */
-#define TAP(i) { float r = sqrt((float(i) + .5) / 8.) * 2.6, a = float(i) * 2.39996 + spin; sum += textureLod(uShadow, vec3(c.xy + vec2(cos(a), sin(a)) * r * uShadowTexel, c.z - .0009), 0.); }
+#define TAP(i) { float r = sqrt((float(i) + .5) / 8.) * 2.6, a = float(i) * 2.39996 + spin; sum += textureLod(uShadow, vec3(c.xy + vec2(cos(a), sin(a)) * r * uShadowTexel, c.z - uBias), 0.); }
 
 float shade(vec3 c) {
   if (c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1.) return 1.;
@@ -74,11 +79,14 @@ vec3 film(vec3 x) {
 }
 
 void main() {
-  /* Stone is there if the letters have not taken it yet, or if it has already grown back. */
+  /* Stone is there if nothing has taken it yet, or if it has already grown back. */
   float grain = (hash2(floor(gl_FragCoord.xy * .75)) - .5) * .035;
   bool standing = vFront.x + grain >= uBreak * 1.04 - .02;
   bool grown = vFront.y + grain < uFill * 1.06 - .03;
-  if (!standing && !grown) discard;
+  bool core = !standing && !grown;
+  if (core && (uFill > .0001 || vFront.x + grain < uGone * 1.04 - .02)) discard;
+  float there = still(vObject);
+  if (there < .004) discard;
 
   vec3 N = normalize(vNormal);
   if (!gl_FrontFacing) N = -N;
@@ -93,9 +101,9 @@ void main() {
   float v1 = vein(vVein.x * .5, .05 + .12 * vVein.z) * smoothstep(.40, .62, vVein.z);
   float v2 = vein(vVein.y * .38 + .2, .05) * smoothstep(.62, .38, vVein.z);
   float cloud = smoothstep(.30, .70, vVein.z);
-  vec3 stone = mix(vec3(.74, .70, .635), vec3(.60, .585, .555), cloud);
-  stone = mix(stone, vec3(.27, .27, .275), clamp(v1 * .2 + v2 * .16, 0., 1.));
-  stone *= mix(vec3(1.), vec3(.38, .325, .27), smoothstep(.10, .70, cavity));
+  vec3 stone = mix(vec3(.80, .765, .70), vec3(.70, .685, .655), cloud);
+  stone = mix(stone, vec3(.34, .34, .345), clamp(v1 * .2 + v2 * .16, 0., 1.));
+  stone *= mix(vec3(1.), vec3(.44, .38, .31), smoothstep(.10, .70, cavity));
   float speck = hash(floor(vObject * 420.));
   stone *= .955 + .09 * speck;
 
@@ -104,13 +112,12 @@ void main() {
 
   /* Light walks a little way through marble, red furthest: soft terminator, crisp chisel work. */
   vec3 wrap = vec3(.17, .145, .12);
-  vec3 through = max((vec3(sl) + wrap) / (1. + wrap), 0.);
-  vec3 diffuse = mix(vec3(max(nl, 0.)), through, vec3(.36, .33, .30));
-  float reach = falloff(vWorld);
-  /* Most of him is turned away from the lamp or outside of its beam: nothing to ask the shadow map there. */
-  float sh = max(nl, sl + .17) > 0. && reach > .002 ? shade(vShadow) : 1.;
-  vec3 shadowTint = mix(vec3(sh), vec3(sqrt(sh), sh, sh * sh), .12);
-  vec3 light = vec3(1., .962, .90) * uPower * reach;
+  vec3 soft = max((vec3(sl) + wrap) / (1. + wrap), 0.);
+  vec3 diffuse = mix(vec3(max(nl, 0.)), soft, vec3(.36, .33, .30));
+  /* The side that is turned away needs no question to the shadow map. */
+  float sh = max(nl, sl + .17) > 0. ? shade(vShadow) : 1.;
+  vec3 light = mix(vec3(1., .945, .85), vec3(1., .77, .50), uDusk) * (sunOn(vWorld) * 1.32) + vec3(1., .90, .76) * lampOn(vWorld);
+  vec3 lit = light * mix(vec3(sh), vec3(sqrt(sh), sh, sh * sh), .12);
 
   /* Two layers of shine: the honed stone, and the thin polish on brow, nose and lips. */
   float nh = max(dot(N, H), 0.);
@@ -123,47 +130,60 @@ void main() {
   float polish = p2 / (3.14159 * pow(nh * nh * (p2 - 1.) + 1., 2.));
   float vis = .25 / mix(nv, 1., .45) / mix(max(nl, .05), 1., .45);
 
-  vec3 color = stone * diffuse * shadowTint * light * mix(1., ao, .45);
-  color += (honed * 1.3 + polish * .16) * vis * fresnel * max(nl, 0.) * sh * light * (1. - smoothstep(.05, .5, cavity));
+  vec3 color = stone * diffuse * lit * mix(1., ao, .45);
+  color += (honed * 1.3 + polish * .16) * vis * fresnel * max(nl, 0.) * lit * (1. - smoothstep(.05, .5, cavity));
 
-  /* The room is almost dark. */
-  vec3 sky = mix(vec3(.030, .028, .027), vec3(.085, .086, .09), N.y * .5 + .5);
-  color += stone * sky * uFillLight * 9.5 * ao;
-  /* A weak kicker from behind his shoulder, only to separate curls from the dark. */
-  float kick = max(dot(N, normalize(vec3(.75, .5, -.35))), 0.);
-  color += stone * vec3(.92, .96, 1.) * kick * kick * uFillLight * .75 * ao;
+  /* By the window: the sky from above, the pavement from below, and a green wall behind his shoulder. */
+  float up = N.y * .5 + .5;
+  vec3 room = mix(vec3(.150, .128, .100), vec3(.205, .238, .262), up);
+  room += vec3(.060, .108, .084) * smoothstep(.35, -.8, N.z);
+  /* The open street is on the left, where he looks. */
+  room += vec3(.085, .088, .086) * max(dot(N, normalize(vec3(-.8, .25, .55))), 0.);
+  color += stone * room * uSky * (.16 + .84 * ao);
 
   /* The disc behind him spills around his outline. It cannot reach the middle of the face. */
   float outline = pow(1. - max(dot(S, V), 0.), 2.4);
   float edge = outline * (.25 + .75 * pow(1. - nv, 1.6));
   float inner = smoothstep(.34, .16, abs(vObject.x - .02)) * smoothstep(.22, .36, vObject.z) * smoothstep(.36, .2, vObject.y);
-  color += uRimColor * edge * uRim * 1.5 * ao * smoothstep(-.1, .45, .55 - N.z) * (1. - .92 * inner);
+  color += uRimColor * edge * uRim * ao * smoothstep(-.1, .45, .55 - N.z) * (1. - .92 * inner);
+
+  if (core) color *= vec3(.24, .17, .13);
 
   color = film(color * uExposure);
   color = mix(color * 12.92, 1.055 * pow(max(color, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, color));
-  color = mix(vec3(.0235, .0196, .0196), color, outOfDark(vObject));
   color += (hash2(gl_FragCoord.xy + 7.) - .5) / 255.;
-  outColor = vec4(color, 1.);
+  outColor = vec4(clamp(color, 0., 1.) * there, there);
 }
 `
 
-/** Writes depth only: hides the far side of the drawing and the letters behind the face. */
+/** Writes depth only: hides the far side of the drawing and what is behind the face. */
 export const depthVertex = /* glsl */ `
 invariant gl_Position;
-void main() { gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position, 1.)); }
+out vec3 vObject;
+void main() {
+  vObject = position;
+  gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position, 1.));
+}
 `
 export const depthFragment = /* glsl */ `
 precision highp float;
-out vec4 outColor;
-void main() { outColor = vec4(0.); }
-`
-
-/** The lamp's view of him: depth for the stone, plus a packed copy vertex shaders can read. */
-export const lampFragment = /* glsl */ `
-precision highp float;
+${ENDS}
+in vec3 vObject;
 out vec4 outColor;
 void main() {
-  vec4 p = fract(gl_FragCoord.z * vec4(1., 255., 65025., 16581375.));
-  outColor = p - p.yzww * vec4(1. / 255., 1. / 255., 1. / 255., 0.);
+  if (still(vObject) < .5) discard;
+  outColor = vec4(0.);
+}
+`
+
+/** The light's view of him. Only the depth is used. */
+export const lampFragment = /* glsl */ `
+precision highp float;
+${ENDS}
+in vec3 vObject;
+out vec4 outColor;
+void main() {
+  if (still(vObject) < .5) discard;
+  outColor = vec4(1.);
 }
 `

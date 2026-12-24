@@ -368,6 +368,7 @@ export function Cake({ project }: { project: Project }) {
         ))}
         <path data-stem className={css.stem} pathLength={1} />
       </svg>
+      <div className={css.lid} aria-hidden="true" />
     </World>
   )
 }

@@ -4,6 +4,7 @@ import { About } from '@/scenes/about/About'
 import { Arrival } from '@/scenes/Arrival'
 import { Contact } from '@/scenes/contact/Contact'
 import { Disciplines } from '@/scenes/Disciplines'
+import { End } from '@/scenes/End'
 import { Opening } from '@/scenes/Opening'
 import { Work } from '@/scenes/work/Work'
 
@@ -30,6 +31,7 @@ export default function Home() {
       <Work />
       <About />
       <Contact />
+      <End />
       <Arrival />
     </main>
   )

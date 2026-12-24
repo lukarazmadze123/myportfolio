@@ -3,7 +3,7 @@ import { stir } from './loop'
 /**
  * The first time a new kind of shape is drawn, the graphics card has to prepare for it, and the picture
  * stops for a tenth of a second. So every scene plays its hardest moments once while the dot still fills:
- * complete and at full size, behind a black sheet that lies under the headline.
+ * complete and at full size, behind the wall that the headline is painted on.
  */
 interface Moment {
   play: () => void
@@ -28,9 +28,7 @@ export function rehearse(stages: HTMLElement[], moments: Moment[]) {
 const nextFrame = () => new Promise((done) => requestAnimationFrame(done))
 
 export async function runRehearsal() {
-  const sheet = document.createElement('div')
-  sheet.className = 'sheet'
-  document.body.append(sheet)
+  document.documentElement.classList.add('rehearsal')
   for (const { stages, moments } of [...parts]) {
     for (const stage of stages) {
       // Carried here by a transform. Any other way the browser would call it a jumping layout.
@@ -48,6 +46,6 @@ export async function runRehearsal() {
       stage.style.transform = ''
     }
   }
-  sheet.remove()
+  document.documentElement.classList.remove('rehearsal')
   stir()
 }

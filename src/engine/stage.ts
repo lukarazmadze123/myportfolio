@@ -3,10 +3,9 @@ import { resolveScene } from './scenes'
 
 /**
  * David is on for the first two scenes. Then the worlds cover him and WebGL rests,
- * until a sent message brings him back for the last picture.
+ * until the brick gathers itself at the end and gives the wall free again.
  */
 export const stage = {
-  finale: false,
   /** Pages without him: the case studies. */
   away: false,
 }
@@ -15,8 +14,8 @@ export const stage = {
 const COVERED = 1.1
 
 export function headIsOn() {
-  if (stage.finale) return true
   if (stage.away) return false
+  if (director.has('end') && director.y > director.at('end', 0)) return true
   const world = resolveScene('work')
   return !world || director.y < director.at(world, COVERED)
 }

@@ -1,15 +1,13 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { director } from './director'
+import { director, type Place } from './director'
 import { dot } from './dot'
 import { headTrack } from './head'
 import { ink } from './ink'
 import { intro } from './intro'
 import { pointer, startPointer } from './pointer'
-import { stage } from './stage'
 import { measureViewport, viewport } from './viewport'
-import { weave } from './weave'
 
 type Tick = (time: number, dt: number) => void
 
@@ -31,7 +29,7 @@ export function onTick(phase: Phase, fn: Tick) {
 function moment() {
   const { x, y, r, front, over, sx, sy, rot } = dot.pose
   const place = [x, y, r, sx * 100, sy * 100, rot * 100].map((v) => v.toFixed(2))
-  return [director.y, viewport.w, viewport.h, ...place, front, over, intro.light, weave.drawn, stage.finale].join()
+  return [director.y, viewport.w, viewport.h, ...place, front, over, intro.light].join()
 }
 let shown = ''
 let looked = 0
@@ -78,6 +76,29 @@ export function remeasure() {
   stir()
 }
 
+let kept: (Place & { y: number }) | undefined
+
+/**
+ * ScrollTrigger waits until the window has stopped changing. What is drawn by hand follows at once.
+ * Every scene is as tall as the window, so the same pixel is now another moment of the story:
+ * the page moves along, and a phone that is turned stays where its reader was.
+ */
+function follow() {
+  const { w, h } = viewport
+  measureViewport()
+  // On phones the bars of the browser come and go with the scroll. That changes neither.
+  if (viewport.w === w && viewport.h === h) return
+  // Whoever drags a corner of the window does not scroll. The moment is noted once, or rounding would wear it down.
+  if (!kept || !director.has(kept.id) || Math.abs(director.y - kept.y) > 1) {
+    const place = viewport.still ? undefined : director.place()
+    kept = place && { ...place, y: 0 }
+  }
+  remeasure()
+  if (!kept) return
+  jump(director.at(kept.id, kept.time))
+  kept.y = director.y
+}
+
 export function startLoop() {
   gsap.registerPlugin(ScrollTrigger)
   measureViewport()
@@ -89,11 +110,13 @@ export function startLoop() {
     lenis.on('scroll', ScrollTrigger.update)
   }
   const stopPointer = startPointer()
+  window.addEventListener('resize', follow)
   ScrollTrigger.addEventListener('refresh', remeasure)
   gsap.ticker.add(frame)
 
   return () => {
     gsap.ticker.remove(frame)
+    window.removeEventListener('resize', follow)
     ScrollTrigger.removeEventListener('refresh', remeasure)
     stopPointer()
     lenis?.destroy()

@@ -1,10 +1,10 @@
 'use client'
 
 import { useLayoutEffect, useRef } from 'react'
-import { director } from '@/engine/director'
+import { director, type Place } from '@/engine/director'
 import { dot, type Pose } from '@/engine/dot'
 import { intro, playIntro, skipIntro } from '@/engine/intro'
-import { jump, remeasure } from '@/engine/loop'
+import { jump, onTick, remeasure } from '@/engine/loop'
 import { aim, cast, goTo } from '@/engine/navigate'
 import { resolveScene } from '@/engine/scenes'
 import { entryKey, places, trail } from '@/engine/trail'
@@ -52,7 +52,7 @@ export function Arrival() {
     const top = within && !again && !scene
     if (top) window.scrollTo(0, 0)
     const left = again ? places.get(key) : undefined
-    const y = scene ? director.at(scene.id, scene.rest) : top ? 0 : left
+    const y = scene ? director.at(scene.id, scene.rest) : top ? 0 : left && director.at(left.id, left.time)
     let stop: (() => void) | undefined
     let released = 0
     if (intro.played || (y ?? window.scrollY) > viewport.h * 0.2) {
@@ -68,13 +68,17 @@ export function Arrival() {
       stop = playIntro(document.querySelector<HTMLElement>('#opening h1')!, document.querySelector<HTMLElement>('[data-ring]')!)
     }
     // Browsers have their own idea of the way back and carry it out after this: with a #hash they go to its section.
-    const settle = left === undefined ? 0 : requestAnimationFrame(() => jump(left))
+    const settle = left ? requestAnimationFrame(() => jump(director.at(left.id, left.time))) : 0
+    // When this page goes, its scenes go first. So the moment is noted on the way.
+    let place: Place | undefined
+    const untick = onTick('dom', () => (place = director.place()))
     return () => {
       leave()
+      untick()
       cancelAnimationFrame(settle)
       clearTimeout(released)
       cast(false)
-      places.set(key, director.y)
+      if (place) places.set(key, place)
       stop?.()
     }
   }, [])

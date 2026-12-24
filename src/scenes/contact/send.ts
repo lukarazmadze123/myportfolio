@@ -1,42 +1,30 @@
 import { site } from '@/config/site'
-
-export interface Letter {
-  name: string
-  email: string
-  topic: string
-  message: string
-}
-
-const subject = (l: Letter) => `${l.topic}: ${l.name}`
+import { subject, type Letter } from './letter'
 
 /** The same letter for the visitor's own mail app, when the form cannot send it. */
 export const mailto = (l: Letter) =>
   `mailto:${site.email}?subject=${encodeURIComponent(subject(l))}&body=${encodeURIComponent(`${l.message}\n\n${l.name}\n${l.email}`)}`
 
-/** Web3Forms delivers it to the inbox the key was made for. Throws when it was not accepted. */
-export async function send(letter: Letter, trap: boolean) {
+/**
+ * Hands the letter to the server, which has the key for sending mail: src/app/api/contact/route.ts.
+ * `busy` means too many letters in a short time, `closed` that the server does not know how to send yet.
+ */
+export async function send(letter: Letter, trap: { botcheck: boolean; seconds: number }): Promise<'sent' | 'busy' | 'closed' | 'failed'> {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), 15000)
   try {
-    const response = await fetch('https://api.web3forms.com/submit', {
+    const response = await fetch('/api/contact/', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ access_key: site.web3formsKey, subject: subject(letter), from_name: letter.name, botcheck: trap, ...letter }),
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...letter, ...trap }),
       signal: stop.signal,
     })
-    const answer = (await response.json()) as { success?: boolean }
-    if (!response.ok || !answer.success) throw new Error(`Web3Forms answered ${response.status}`)
+    if (response.ok) return 'sent'
+    const { error } = (await response.json()) as { error?: string }
+    return error === 'too_many' ? 'busy' : error === 'not_configured' ? 'closed' : 'failed'
+  } catch {
+    return 'failed'
   } finally {
     clearTimeout(timer)
   }
-}
-
-/** One sentence per field that still needs something. */
-export function check(letter: Letter): Partial<Record<keyof Letter, string>> {
-  const wrong: Partial<Record<keyof Letter, string>> = {}
-  if (!letter.name.trim()) wrong.name = 'Please tell me your name.'
-  if (!letter.email.trim()) wrong.email = 'I need an address to answer to.'
-  else if (!/^\S+@\S+\.\S{2,}$/.test(letter.email.trim())) wrong.email = 'This address looks incomplete.'
-  if (!letter.message.trim()) wrong.message = 'Please write a few words.'
-  return wrong
 }

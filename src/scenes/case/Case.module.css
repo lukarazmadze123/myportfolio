@@ -1,3 +1,8 @@
+/* In front of the wall. */
+.page {
+  position: relative;
+  z-index: var(--z-back);
+}
 .case {
   background: var(--paper);
   color: var(--ink);

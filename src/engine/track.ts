@@ -5,7 +5,8 @@ export interface Cue<S> {
   scene: string
   from: number
   to: number
-  set: Partial<S>
+  /** A function is asked again whenever the screen is measured. */
+  set: { [K in keyof S]?: number | (() => number) }
   ease?: Ease
 }
 
@@ -53,7 +54,8 @@ export class Track<S extends Record<string, number>> {
       if (Number.isNaN(from)) continue
       for (const key of Object.keys(cue.set) as (keyof S)[]) {
         const lane = this.lanes.get(key) ?? []
-        lane.push({ from, to, value: cue.set[key] as number, ease: cue.ease ?? eases.inOutSine })
+        const value = cue.set[key] as number | (() => number)
+        lane.push({ from, to, value: typeof value === 'function' ? value() : value, ease: cue.ease ?? eases.inOutSine })
         this.lanes.set(key, lane)
       }
     }

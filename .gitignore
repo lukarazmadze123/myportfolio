@@ -33,5 +33,4 @@ Thumbs.db
 /public/models/*.obj
 
 # Fontshare fonts may be self-hosted but not redistributed; scripts/fetch-fonts.mjs gets them
-/src/fonts/Boska-Variable.woff2
-/src/fonts/Switzer-Variable.woff2
+/src/fonts/*-Variable.woff2

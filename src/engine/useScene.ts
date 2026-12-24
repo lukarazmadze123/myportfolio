@@ -25,6 +25,8 @@ export interface SceneOptions {
   id: string
   len: number
   rest: number
+  /** From when on the header counts it as the current one, in screens before its start. */
+  lead?: number
   build?: (ctx: SceneContext) => void | (() => void)
   /** The dot's moves while this scene is on. */
   moves?: (ctx: Omit<SceneContext, 'tl'>) => DotMove[]
@@ -33,7 +35,7 @@ export interface SceneOptions {
 }
 
 /** Registers a pinned scene and scrubs its timeline with the page. */
-export function useScene({ id, len, rest, build, moves, head }: SceneOptions) {
+export function useScene({ id, len, rest, lead = 0, build, moves, head }: SceneOptions) {
   const ref = useRef<HTMLElement>(null)
 
   useGSAP(
@@ -41,7 +43,7 @@ export function useScene({ id, len, rest, build, moves, head }: SceneOptions) {
       // The first thing that runs on the page. Everything after it may ask how large the screen is.
       measureViewport()
       const el = ref.current!
-      const release = director.register(id, el, len, rest)
+      const release = director.register(id, el, len, rest, lead * viewport.h)
       const q = (selector: string) => {
         const hit = el.querySelector<HTMLElement>(selector)
         if (!hit) throw new Error(`Scene "${id}": nothing matches ${selector}`)

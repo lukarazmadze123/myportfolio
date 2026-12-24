@@ -50,7 +50,7 @@
 
 .svg text {
   font-family: var(--display);
-  font-weight: 500;
+  font-weight: 600;
   fill: var(--ink);
 }
 .header [data-top],
@@ -72,16 +72,33 @@
 }
 
 /* The map thins out where the copy stands: the colour of the paper lies over it. A mask would stop the picture
-   for a moment when it is first drawn. */
+   for a moment when it is first drawn. It has a layer of its own, because redrawing a part of it together with
+   the river would do the same. */
 .veil {
   position: absolute;
   inset: 0;
+  will-change: transform;
   background: linear-gradient(90deg, var(--paper) 33%, transparent 46%);
   pointer-events: none;
 }
 @media (max-aspect-ratio: 1/1) {
   .veil {
     background: linear-gradient(var(--paper) 31%, transparent 38%);
+  }
+}
+/* What falls from above comes out from under the header, not through it. A layer of its own, as above. */
+.lid {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 88px;
+  background: linear-gradient(var(--paper) 52px, transparent);
+  pointer-events: none;
+  will-change: transform;
+}
+@media (max-width: 899px) {
+  .lid {
+    height: 76px;
+    background: linear-gradient(var(--paper) 44px, transparent);
   }
 }
 .streets {

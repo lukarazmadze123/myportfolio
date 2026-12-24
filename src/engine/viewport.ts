@@ -6,6 +6,8 @@ export const viewport = {
   w: 1440,
   /** Height of a pinned stage (100lvh), which does not change when phone toolbars hide. */
   h: 900,
+  /** Height of the parapet at the bottom of a phone, toolbars included. Nothing on a wide screen. */
+  sill: 0,
   /** The tall composition. */
   mobile: false,
   /** The page stands still: every scene is a composed picture. The class on <html> says so. */
@@ -14,15 +16,21 @@ export const viewport = {
 }
 
 let probe: HTMLElement | null = null
+let sill: HTMLElement | null = null
 
 export function measureViewport() {
   if (!probe) {
-    probe = document.createElement('div')
-    probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100lvh;visibility:hidden;pointer-events:none'
-    document.documentElement.appendChild(probe)
+    const ruler = (height: string) => {
+      const el = document.createElement('div')
+      el.style.cssText = `position:fixed;top:0;left:0;width:0;height:${height};visibility:hidden;pointer-events:none`
+      return document.documentElement.appendChild(el)
+    }
+    probe = ruler('100lvh')
+    sill = ruler('var(--sill)')
   }
   viewport.w = document.documentElement.clientWidth
   viewport.h = probe.offsetHeight || window.innerHeight
+  viewport.sill = sill!.offsetHeight
   viewport.mobile = window.matchMedia(TALL).matches
   viewport.touch = window.matchMedia('(hover: none)').matches
   viewport.still = !document.documentElement.classList.contains('motion')

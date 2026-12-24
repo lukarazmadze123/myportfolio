@@ -1,3 +1,5 @@
+import type { Place } from './director'
+
 /**
  * Steps through the browser's history. `steppedTo` is the address the last one led to, until the story is left again.
  * It has to listen before the router does, which answers the same event by drawing the page at once.
@@ -13,4 +15,4 @@ type WithNavigation = Window & { navigation?: { currentEntry?: { key: string } |
 export const entryKey = () => (window as WithNavigation).navigation?.currentEntry?.key ?? 'last'
 
 /** Where the story was left, for every entry of the history. */
-export const places = new Map<string, number>()
+export const places = new Map<string, Place>()

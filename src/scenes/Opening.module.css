@@ -1,67 +1,83 @@
 .back {
   z-index: var(--z-back);
 }
+/* On their way out the words end below the links of the header instead of running through them. */
+:global(.motion) :is(.back, .front) {
+  mask-image: linear-gradient(transparent 44px, #000 88px);
+}
+@media (max-aspect-ratio: 1/1) {
+  :global(.motion) .back {
+    mask-image: linear-gradient(transparent 40px, #000 72px);
+  }
+  /* Here the parapet does it. */
+  :global(.motion) .front {
+    mask-image: none;
+  }
+}
 .front {
   z-index: var(--z-front);
   pointer-events: none;
 }
 
+/* Painted on the wall by a signwriter: the plaster goes on under the letters. */
 .headline {
-  --size: min(18.4vw, 27.5svh);
+  --size: min(8.7vw, 16.2svh);
+  --left: var(--margin);
+  --top: calc(72px + 7svh);
   position: absolute;
-  top: calc(64px + 2.4svh);
-  left: calc(var(--margin) - 0.035em);
-  font-family: var(--display);
-  font-weight: 500;
+  top: var(--top);
+  left: var(--left);
   font-size: var(--size);
-  line-height: 0.845;
-  letter-spacing: 0;
+  line-height: 0.95;
+  letter-spacing: -0.022em;
   white-space: nowrap;
-  font-kerning: none;
+}
+/* Ready to move before the first scroll asks for it. */
+:global(.motion) .headline,
+:global(.motion) .foot {
+  will-change: transform;
 }
 .line {
   display: block;
+  width: fit-content;
+  /* The same picture of the wall, bleached. Room for what hangs below the line, or it would be cut off. */
+  padding-bottom: 0.22em;
+  margin-bottom: -0.22em;
+  color: transparent;
+  background: #fff url('/textures/wall.webp') calc(-1 * var(--left)) calc(-1 * var(--top) - var(--row, 0) * 0.95em - var(--up, 0px)) / var(--tile);
+  background-blend-mode: multiply;
+  background-clip: text;
+  filter: grayscale(1) sepia(0.1) brightness(2.24);
 }
-/* Ready to move before the first scroll asks for it. */
-:global(.motion) .line {
-  will-change: transform;
+/* A line that ends with the dot. The dot stands beside the paint: what bleaches the letters would bleach it too. */
+.row {
+  display: block;
 }
-.word {
+.row > .line {
   display: inline-block;
 }
-.word + .word {
-  margin-left: 0.235em;
+:is(.line, .row):nth-child(2):not(.row > *) {
+  --row: 1;
 }
-.char {
-  display: inline-block;
-}
-/* Sits on the baseline and says where it is. */
-.base {
-  display: inline-block;
-  width: 0;
-  height: 0;
-}
-/* These letters are drawn between his curls now. The text itself stays here. */
-.lit [data-woven] {
-  visibility: hidden;
+:is(.line, .row):nth-child(3):not(.row > *) {
+  --row: 2;
 }
 
-/* The place the dot belongs to: the period of Boska Medium, measured from the font. */
+/* The place the dot belongs to: the period of Cabinet Grotesk, measured from the font. */
 .period {
   display: inline-block;
-  position: relative;
-  width: 0.1055em;
-  height: 0.1055em;
-  margin-left: 0.031em;
-  vertical-align: -0.01em;
+  width: 0.132em;
+  height: 0.132em;
+  margin-left: 0.045em;
+  vertical-align: 0;
   border-radius: 50%;
 }
 
-/* Without motion the page itself puts the dot in its place. */
+/* Without motion the page itself puts the dot in its place, and the wall behind everything. */
 :global(html:not(.motion)) .period {
-  /* In front of the picture, like the dot is in front of his hair. */
+  position: relative;
   z-index: 1;
-  background: var(--orange);
+  background: var(--brick);
 }
 .portrait {
   display: none;
@@ -72,25 +88,33 @@
 }
 :global(html:not(.motion)) .back {
   overflow: clip;
+  background: var(--paint) url('/textures/wall.webp') 0 0 / var(--tile);
 }
 .portrait img {
   position: absolute;
-  left: var(--wide-left);
-  top: var(--wide-top);
-  width: var(--wide-width);
-  height: var(--wide-height);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* What has to go goes at the bottom: his hair stays below the links of the header. */
+  object-position: 60% 0;
+}
+@media (max-aspect-ratio: 1/1) {
+  .portrait img {
+    object-position: 60% 40%;
+  }
 }
 
 .foot {
   position: absolute;
   left: var(--margin);
-  bottom: calc(var(--bars) + clamp(24px, 4.4svh, 44px));
-  display: flex;
-  align-items: flex-end;
-  gap: clamp(32px, 4vw, 72px);
+  bottom: calc(var(--bars) + clamp(28px, 5.2svh, 52px));
+  display: grid;
+  justify-items: start;
+  gap: clamp(20px, 3svh, 30px);
 }
 .copy {
-  width: min(31em, 38vw);
+  width: min(29em, 40vw);
 }
 .actions {
   display: flex;
@@ -104,30 +128,23 @@
   .headline {
     /* Smaller on short phones, so there is room for his face under it. Not a media query: the height
        that those ask for changes while the toolbars fold away, and the sentence would jump. */
-    --size: min(21.9vw, 15.6svh - 33px);
-    top: clamp(66px, 9svh + 6px, 72px);
-    line-height: 0.86;
+    --size: min(16.6vw, 11.4svh);
+    --top: clamp(70px, 9svh + 6px, 84px);
+    line-height: 0.96;
   }
-  .line[data-line='0'] .word {
-    display: block;
-    margin-left: 0;
-  }
-  /* He goes into the dark before the text begins. */
-  :global(html:not(.motion)) .back {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 270px), transparent calc(100% - 176px));
-  }
-  .portrait img {
-    left: var(--narrow-left);
-    top: var(--narrow-top);
-    width: var(--narrow-width);
-    height: var(--narrow-height);
+  /* The words stand on the parapet and go behind its upper edge. */
+  .sill {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--sill);
+    overflow: clip;
   }
   .foot {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 18px;
+    gap: 14px;
     right: var(--margin);
-    bottom: calc(var(--bars) + 28px);
+    bottom: var(--bars);
+    height: calc(var(--sill) - var(--bars));
+    align-content: center;
   }
   .copy {
     width: auto;
@@ -140,21 +157,18 @@
 /* A phone on its side: hardly any height, so everything sits closer together. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .headline {
-    /* The second part leaves room for the text below on the smallest ones. */
-    --size: min(18.4vw, 21svh, 41.6svh - 74px);
-    top: 56px;
+    --size: min(9.4vw, 17svh);
+    --top: 60px;
   }
   .foot {
     right: var(--margin);
     bottom: calc(var(--bars) + 18px);
-    gap: 28px;
+    gap: 14px;
   }
   .copy {
-    /* The lines end before his mouth. Where they cannot, a dark edge keeps the letters apart from the marble. */
-    width: 51.5vw;
+    width: 50vw;
     font-size: 15px;
     line-height: 1.4;
-    text-shadow: 0 0 3px var(--black), 0 0 8px var(--black);
   }
   .actions {
     gap: 20px;

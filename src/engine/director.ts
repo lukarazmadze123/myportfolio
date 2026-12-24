@@ -14,6 +14,13 @@ export interface Scene {
   end: number
 }
 
+/** A moment of the story. Unlike a scroll position it stays the same when the window, and every scene with it, changes its size. */
+export interface Place {
+  id: string
+  /** In authored screens. */
+  time: number
+}
+
 /**
  * Knows where every scene sits on the page and translates between
  * "0.8 screens into the disciplines" and scroll pixels.
@@ -63,6 +70,13 @@ class Director {
     const s = this.scenes.get(id)
     if (!s) return 0
     return clamp((y - s.start) / (s.end - s.start)) * s.len
+  }
+
+  /** Where the visitor is: the scene that began last, and how far it has come. */
+  place(): Place | undefined {
+    let last: Scene | undefined
+    for (const s of this.scenes.values()) if (this.y >= s.start - 1 && (!last || s.start >= last.start)) last = s
+    return last && { id: last.id, time: this.time(last.id) }
   }
 
   inside(id: string, margin = 0) {

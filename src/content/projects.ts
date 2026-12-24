@@ -41,7 +41,7 @@ export interface Project {
 
 /** The way people really write to a model. It asks for this very website, and the prompt scene sorts it. */
 export const REQUEST =
-  'hey can u make me a site for my work, web developer and designer from tbilisi, dark, david in 3d, one orange dot, fast on phones, no template look pls, just the code'
+  'hey can u make me a site for my work, web developer and designer from tbilisi, green wall, david in 3d, one red dot, fast on phones, no template look pls, just the code'
 
 export const projects: Project[] = [
   {
@@ -82,12 +82,12 @@ export const projects: Project[] = [
     summary: 'A tour and expedition platform.',
     role: 'Front-end architecture, interface design',
     scene: 'journey',
-    world: { paper: '#D8DBD5', ink: '#22292C', soft: '#4C565A', accent: '#8A5030' },
-    url: todo('GeoWay: the live address, once you confirm which one is yours'),
+    world: { paper: '#12181A', ink: '#F1F2EE', soft: '#C3CAC8', accent: '#E8917A' },
+    url: 'https://geoway-travel.vercel.app',
     screens: [
-      { title: 'Home', alt: 'GeoWay Travel home page', words: 'Tbilisi to Gergeti' },
-      { title: 'Tours', alt: 'GeoWay Travel tours page', words: 'Mtskheta 476 m, Ananuri 827 m, Gudauri 2,231 m, Gergeti 2,129 m' },
-      { title: 'Expedition', alt: 'GeoWay Travel expedition page', words: '168 km' },
+      { title: 'Home', src: 'home.webp', alt: 'First screen of GeoWay Travel: private trips across Georgia, above a relief model of the country with the tour routes drawn on it' },
+      { title: 'Tours', src: 'tours.webp', alt: 'Six routes to start from, with filters by region and kind of trip' },
+      { title: 'Things', src: 'things.webp', alt: 'What the road gives you: khachapuri, a kantsi, a Svan tower and other things that the visitor can push around' },
     ],
     study: {
       problem: [
@@ -99,7 +99,7 @@ export const projects: Project[] = [
         todo('GeoWay: the stack and the parts you built yourself'),
       ],
       result: [
-        'Slate, copper and a lot of air: an interface that steps back and leaves the view to the mountains.',
+        'Limestone, ink and one brick red: an interface that steps back and leaves the view to the mountains.',
         todo('GeoWay: a result you can prove'),
       ],
     },
@@ -110,7 +110,7 @@ export const projects: Project[] = [
     summary: 'A structured AI prompting and automation toolkit.',
     role: 'Prompt engineering, UI',
     scene: 'prompt',
-    world: { paper: '#141A3A', ink: '#ECEBF4', soft: '#A5ABCF', accent: '#8E9AE6' },
+    world: { paper: '#152127', ink: '#EEF0E8', soft: '#A3B1B0', accent: '#DDC9A3' },
     screens: [
       { title: 'Request', alt: 'The request before it is structured', words: REQUEST },
       { title: 'Prompt', alt: 'The structured prompt', words: 'Role, context, constraints, output format' },

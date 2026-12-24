@@ -1,4 +1,6 @@
 .lost {
+  position: relative;
+  z-index: var(--z-back);
   min-height: 100svh;
   padding: calc(var(--margin) + 72px) var(--margin) calc(var(--margin) * 1.4);
   display: flex;

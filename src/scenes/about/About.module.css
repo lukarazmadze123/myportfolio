@@ -6,84 +6,108 @@
   z-index: var(--z-city);
   pointer-events: none;
 }
-.air {
-  /* Covers the links of the last project. */
-  pointer-events: auto;
-  position: absolute;
-  inset: 0;
-  background: var(--ivory);
-  color: var(--black);
-}
-.text {
-  position: absolute;
-  top: calc(64px + 5.4svh);
-  left: var(--margin);
-  right: var(--margin);
-}
-.title {
-  margin-left: -0.03em;
-  font-size: min(9.3vw, 17.4svh);
-  line-height: 0.92;
-  letter-spacing: -0.028em;
-}
-.title span {
-  display: block;
-  white-space: nowrap;
-}
-.copy {
-  margin-top: 1.5em;
-  width: min(33em, 42vw);
-}
-.canvas {
+.sky canvas,
+.city canvas,
+.picture {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
+.picture {
+  object-fit: cover;
+  object-position: 40% 50%;
+}
+.air {
+  /* Covers the links of the last project. */
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+  color: var(--chalk);
+}
+
+/* The last project leaves under the header, not through it. The band is gone when the words arrive. */
+.band {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 88px;
+  background: linear-gradient(var(--night) 48px, transparent);
+}
+:global(html:not(.motion)) .band {
+  display: none;
+}
+
+/* One line, and the television tower stands between its two halves. */
+.text {
+  --gap: 0.34em;
+  position: absolute;
+  top: clamp(80px, 16svh - 32px, 64px + 5.4svh);
+  left: 0;
+  right: 0;
+}
+.title {
+  position: relative;
+  height: 1em;
+  font-size: min(6.5vw, 14svh);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.title span {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+}
+.title span:first-child {
+  left: var(--margin);
+}
+.title span:last-child {
+  left: calc(var(--tower, 40vw) + var(--gap));
+}
+.copy {
+  margin: clamp(16px, 3svh, 1.5em) 0 0 var(--margin);
+  width: min(30em, var(--tower, 40vw) - var(--margin) - 48px);
+}
 
 @media (max-aspect-ratio: 1/1) {
   .text {
     top: 82px;
+    left: var(--margin);
+    right: var(--margin);
   }
   .title {
-    font-size: min(15.6vw, 8.6svh);
-    line-height: 0.93;
+    height: auto;
+    font-size: min(14.4vw, 8.6svh);
+    line-height: 0.96;
+  }
+  .title span {
+    display: block;
+    position: static;
   }
   .copy {
-    margin-top: 1.1em;
+    margin: 1em 0 0;
     width: auto;
     font-size: 16px;
     line-height: 1.44;
   }
 }
 
-/* Low windows: the sentence gets smaller and the text wider, to stay above the hills. */
-@media (min-aspect-ratio: 17/10) {
-  .text {
-    top: calc(64px + 2.4svh);
-  }
-  .title {
-    font-size: min(9.3vw, 14.6svh);
-  }
-  .copy {
-    margin-top: 1em;
-    width: min(40em, 50vw);
-  }
-}
-/* A phone on its side: the sentence fits on one line, left of the tower. */
+/* A phone on its side. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .text {
-    top: 60px;
+    top: 58px;
   }
   .title {
-    display: flex;
-    gap: 0.22em;
-    font-size: min(6.1vw, 13svh);
+    font-size: min(6.5vw, 12.4svh);
+  }
+  /* The tower stands below the sentence here, so the sentence needs no gap for it. */
+  .title span:last-child {
+    left: calc(var(--margin) + 5.2em);
   }
   .copy {
-    margin-top: 0.6em;
-    width: min(36em, 62vw);
-    font-size: 15px;
+    margin-top: 0.8em;
+    width: calc(var(--tower, 40vw) - var(--margin) - 20px);
+    font-size: 14px;
     line-height: 1.42;
   }
 }

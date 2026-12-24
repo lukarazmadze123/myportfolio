@@ -10,11 +10,13 @@ import { exposeDebug } from '@/engine/debug'
 import { director } from '@/engine/director'
 import { dot } from '@/engine/dot'
 import { startFocusGuide } from '@/engine/focus'
+import { head } from '@/engine/head'
 import { intro } from '@/engine/intro'
 import { loading } from '@/engine/loading'
 import { onTick, remeasure, startLoop } from '@/engine/loop'
 import '@/engine/trail'
 import { runRehearsal } from '@/engine/rehearse'
+import { stage } from '@/engine/stage'
 import { viewport } from '@/engine/viewport'
 
 const loadCanvas = () => import('@/gl/stone').then((stone) => stone.loadCanvas())
@@ -46,6 +48,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const here = useRef<string | undefined>(undefined)
   const dotRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
+  const wallRef = useRef<HTMLDivElement>(null)
+  const shadeRef = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {
     const stop = startLoop()
@@ -105,12 +109,27 @@ export function Shell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const el = dotRef.current!
+    const tile = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--tile'))
     let layer = ''
+    let hot = 0
     let light = -1
+    let dark = -1
+    let moved = -1
     return onTick('dot', () => {
       if (light !== intro.light) {
         light = intro.light
         canvasRef.current!.style.opacity = String(light)
+      }
+      // What the canvas does not light lies in the shade: before he is there, and on pages without him.
+      const shade = stage.away ? 1 : 1 - light
+      if (dark !== shade) {
+        dark = shade
+        shadeRef.current!.style.opacity = String(shade * 0.54)
+      }
+      const up = (head.pan * viewport.h) % tile
+      if (moved !== up) {
+        moved = up
+        wallRef.current!.style.transform = `translate3d(0, ${-up.toFixed(2)}px, 0)`
       }
       const p = dot.pose
       const d = p.r * 2
@@ -118,6 +137,11 @@ export function Shell({ children }: { children: React.ReactNode }) {
       el.style.transform = `translate(${(p.x - p.r).toFixed(2)}px, ${(p.y - p.r).toFixed(2)}px) rotate(${p.rot.toFixed(4)}rad) scale(${p.sx.toFixed(4)}, ${p.sy.toFixed(4)})`
       const next = p.over ? 'var(--z-flight)' : p.front ? 'var(--z-dot)' : 'var(--z-dot-back)'
       if (layer !== next) el.style.zIndex = layer = next
+      const warmth = p.hot ?? 0
+      if (hot !== warmth) {
+        hot = warmth
+        el.style.setProperty('--hot', `${(hot * 100).toFixed(1)}%`)
+      }
     })
   }, [])
 
@@ -129,6 +153,8 @@ export function Shell({ children }: { children: React.ReactNode }) {
       <ViewTransition default="none" update="turn">
         <div style={{ width: 1 + (turn.count % 2) }} />
       </ViewTransition>
+      <div className="wall" ref={wallRef} aria-hidden="true" />
+      <div className="shade" ref={shadeRef} aria-hidden="true" />
       <Fragment key={stopped ? 'still' : 'story'}>{children}</Fragment>
       <div className="canvas" ref={canvasRef} hidden={!home} aria-hidden="true">
         {canvas && (
@@ -137,6 +163,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
           </Guard>
         )}
       </div>
+      {home && <div className="sill ledge" aria-hidden="true" />}
       <div className="ring" data-ring aria-hidden="true" />
       <div className="dot" ref={dotRef} aria-hidden="true" />
     </>

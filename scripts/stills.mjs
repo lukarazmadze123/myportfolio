@@ -1,9 +1,11 @@
 /**
  * Photographs the site with its own shaders, for places that cannot run it:
  *
- *   opening      David with the letters in his hair, for the page without motion
- *   disciplines  one head in all three states: words, blueprint, marble
- *   drawings     the town, the mountains and the cake, for browsers without JavaScript
+ *   opening      David, his shadow and the light on the wall, for the page without motion
+ *   disciplines  one head in all three states: things, blueprint, marble
+ *   end          the same wall in the evening
+ *   map          the map of the road at its last moment, for the page without motion
+ *   drawings     the evening, the road and the cake, for browsers without JavaScript
  *   first        the finished first screen, which the prompt scene shows as its result
  *   social       pictures for link previews, one for every page
  *
@@ -20,7 +22,7 @@ import { openBrowser } from './browser.mjs'
 
 const args = process.argv.slice(2)
 const url = args.includes('--url') ? args[args.indexOf('--url') + 1] : 'http://localhost:3000'
-const wanted = ['opening', 'disciplines', 'drawings', 'first', 'social'].filter((name) => args.includes(name))
+const wanted = ['opening', 'disciplines', 'end', 'map', 'drawings', 'first', 'social'].filter((name) => args.includes(name))
 const out = path.resolve('public/stills')
 await mkdir(out, { recursive: true })
 await mkdir('public/social', { recursive: true })
@@ -28,9 +30,18 @@ await mkdir('public/social', { recursive: true })
 const browser = await openBrowser()
 const size = (info) => `${Math.round(info.size / 1024)} KB`
 const quiet = 'nextjs-portal { display: none }'
+/** Only what the canvas draws, on nothing: in the page the picture lies on the real wall, over the real words. */
+const canvasOnly = `${quiet} html, body { background: none !important } header, main, .wall, .shade, .sill, .dot, .ring { opacity: 0 !important }`
 
 const WIDE = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
-const NARROW = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }
+const NARROW = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+const DEVICES = Object.entries({ wide: WIDE, narrow: NARROW })
+/** David himself comes in more shapes, see components/Portrait: a phone while its toolbars are there, and a tablet. */
+const SHAPES = [
+  ...DEVICES,
+  ['short', { ...NARROW, viewport: { width: 390, height: 664 } }],
+  ['tablet', { ...NARROW, viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2 }],
+]
 
 async function open(device, address = '/') {
   const context = await browser.newContext(device)
@@ -42,118 +53,119 @@ async function open(device, address = '/') {
   return page
 }
 
-const TAKE = {
-  async opening() {
-    const places = {}
-    // The same letters as in the two reference compositions, 1440 and 390 pixels wide, but in windows
-    // that are wide enough to show all of him. The page cuts off what does not fit.
-    const devices = {
-      wide: { viewport: { width: 2000, height: 900 }, deviceScaleFactor: 2 },
-      narrow: { viewport: { width: 640, height: 844 }, deviceScaleFactor: 3 },
-    }
-    for (const [name, device] of Object.entries(devices)) {
-      const page = await open(device)
-      if (name === 'narrow') {
-        await page.addStyleTag({ content: '#opening h1 { --size: 85.41px !important; left: 17px !important } [data-foot] { left: 20px !important; right: auto !important; width: 350px; font-size: 16px } [data-foot] p { font-size: 16px !important }' })
-        await page.evaluate(() => {
-          const { frame, headTrack } = window.__stage
-          dispatchEvent(new Event('resize'))
-          window.__stage.jump(0)
-          // Where he stands beside these letters on a phone.
-          const word = document.querySelector('[data-word="intent"]').getBoundingClientRect()
-          const base = document.querySelector('[data-word="intent"] [data-base]').getBoundingClientRect().bottom
-          const unit = 303.84
-          headTrack.setInitial({ ...headTrack.state, x: (word.left + unit * 0.714) / innerWidth, y: (base + unit * 0.484) / innerHeight, h: (unit * 2) / innerHeight })
-          frame(performance.now() / 1000)
-        })
-        await page.waitForTimeout(400)
-      }
-      const line = await page.evaluate(() => {
-        const h1 = document.querySelector('#opening h1')
-        const box = h1.getBoundingClientRect()
-        return { left: box.left, top: box.top, size: parseFloat(getComputedStyle(h1).fontSize) }
-      })
-      // Only the canvas, on nothing.
-      const shot = await page.screenshot({
-        omitBackground: true,
-        style: `${quiet} html, body { background: none !important } header, main, .dot, .ring { opacity: 0 !important }`,
-      })
-      const ratio = device.deviceScaleFactor
-      const { data, info } = await sharp(shot).trim({ background: '#00000000', threshold: 2 }).webp({ quality: 82, alphaQuality: 90, effort: 6 }).toBuffer({ resolveWithObject: true })
-      await writeFile(path.join(out, `opening-${name}.webp`), data)
-      const em = (px) => +(px / line.size).toFixed(4)
-      places[name] = {
-        left: em(-info.trimOffsetLeft / ratio - line.left),
-        top: em(-info.trimOffsetTop / ratio - line.top),
-        width: em(info.width / ratio),
-        height: em(info.height / ratio),
-      }
-      console.log(`opening-${name}`, size(info), JSON.stringify(places[name]))
-    }
-    await writeFile('src/content/stills.json', `${JSON.stringify({ opening: places }, null, 2)}\n`)
-  },
+/** A picture with holes in it. Fewer steps between clear and solid make it five times lighter, and nobody can see them. */
+async function save(image, name, width) {
+  const info = await sharp(image).resize({ width }).webp({ quality: 76, alphaQuality: 60, effort: 6 }).toFile(path.join(out, `${name}.webp`))
+  console.log(name, size(info))
+}
+const WIDTHS = { wide: 2400, narrow: 1080, short: 1080, tablet: 1640 }
 
-  async disciplines() {
-    const page = await open({ viewport: { width: 1500, height: 1500 } })
-    // Past the opening, so no headline letters stand in his hair.
-    await page.evaluate(() => window.__stage.jump(window.__stage.director.at('disciplines', 0.3)))
-    await page.waitForTimeout(300)
-    const plain = { breakup: 0, fill: 0, glyphs: 0, leave: 0, settle: 0, shrink: 0, cage: 0, cageOut: 0, lamp: 0, rim: 0, roll: 0 }
-    const base = { ...plain, x: 0.5, y: 0.5, h: 1.28, yaw: -0.06, pitch: 0.02, key: 1, lx: -1.25, ly: 1.05, lz: 1.75, ax: 0, ay: 0.02, az: 0.4, cone: 17, fillLight: 0.045 }
-    const words = { ...base, breakup: 1, glyphs: 1, leave: 1 }
-    const states = [
-      { pose: words, to: 0.405 },
-      { pose: { ...words, settle: 1, shrink: 1, cage: 1 }, to: 0.565 },
-      { pose: { ...base, lx: 0.75, ly: 0.85, lz: 1.45, ay: 0.06, az: 0.2, cone: 34, key: 0.6, fillLight: 0.035 }, to: 1 },
-    ]
-    const S = 1500
-    const layers = []
-    let from = 0
-    for (const { pose, to } of states) {
-      const data = await page.evaluate((p) => window.__stage.portrait.take(p), pose)
-      const [left, right] = [Math.round(from * S), Math.round(to * S)]
-      const band = await sharp(Buffer.from(data.split(',')[1], 'base64')).flatten({ background: '#060505' }).resize(S, S).extract({ left, top: 0, width: right - left, height: S }).toBuffer()
-      layers.push({ input: band, left, top: 0 })
-      if (to < 1) layers.push({ input: Buffer.from(`<svg width="2" height="${S}"><rect width="2" height="${S}" fill="#efe8dc" opacity=".85"/></svg>`), left: right - 1, top: 0 })
-      from = to
+const TAKE = {
+  opening: () =>
+    Promise.all(
+      SHAPES.map(async ([name, device]) => {
+        const page = await open(device)
+        await save(await page.screenshot({ omitBackground: true, style: canvasOnly }), `opening-${name}`, WIDTHS[name])
+        await page.context().close()
+      }),
+    ),
+
+  end: () =>
+    Promise.all(
+      SHAPES.map(async ([name, device]) => {
+        const page = await open(device)
+        await page.evaluate(() => window.__stage.jump(document.documentElement.scrollHeight))
+        await page.waitForTimeout(900)
+        await save(await page.screenshot({ omitBackground: true, style: canvasOnly }), `end-${name}`, WIDTHS[name])
+        await page.context().close()
+      }),
+    ),
+
+  disciplines: () =>
+    Promise.all(
+      Object.entries({
+        wide: { viewport: { width: 1440, height: 900 }, at: { x: 0.73, h: 1.06 }, cuts: [0.692, 0.75] },
+        narrow: { viewport: { width: 640, height: 690 }, at: { x: 0.5, h: 1.1 }, cuts: [0.415, 0.535] },
+      }).map(async ([name, { viewport, at, cuts }]) => {
+        const page = await open({ viewport, deviceScaleFactor: 2 })
+        await page.evaluate(() => window.__stage.jump(window.__stage.director.at('disciplines', 1.1)))
+        await page.waitForTimeout(400)
+        // His neck ends at the lower edge of the picture, as everywhere (`standing` in src/engine/head.ts).
+        const marble = {
+          ...at, y: 1.004 - at.h * 0.37, yaw: -0.2, pitch: 0.02, roll: 0, sun: 0.86, sky: 1, sx: -0.76, sy: 0.37, dusk: 0, rim: 0, lamp: 0,
+          breakup: 0, fill: 0, things: 0, leave: 0, settle: 0, shrink: 0, cage: 0, cageOut: 0,
+        }
+        const things = { ...marble, breakup: 1, things: 1 }
+        const blueprint = { ...things, leave: 1, settle: 1, shrink: 1, cage: 1, sun: 0, sky: 0.42 }
+        const [width, height] = [viewport.width * 2, viewport.height * 2]
+        const layers = []
+        let left = 0
+        for (const [pose, to] of [[things, cuts[0]], [blueprint, cuts[1]], [marble, 1]]) {
+          const data = await page.evaluate((p) => window.__stage.portrait.take(p), pose)
+          const right = Math.round(to * width)
+          layers.push({ input: await sharp(Buffer.from(data.split(',')[1], 'base64')).resize(width, height).extract({ left, top: 0, width: right - left, height }).png().toBuffer(), left, top: 0 })
+          left = right
+        }
+        const image = await sharp({ create: { width, height, channels: 4, background: '#0000' } }).composite(layers).png().toBuffer()
+        await save(image, `disciplines-${name}`, name === 'wide' ? 2400 : 1200)
+        await page.context().close()
+      }),
+    ),
+
+  // Both sizes are those of STILL_SIZE in src/scenes/work/road.ts, which puts the names on these pictures.
+  async map() {
+    const sizes = { wide: { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 }, tall: { viewport: { width: 600, height: 733 }, deviceScaleFactor: 1.5 } }
+    for (const [name, device] of Object.entries(sizes)) {
+      const page = await open(device)
+      await page.evaluate(() => window.__stage.jump(window.__stage.director.at('work-geoway-travel', 4.4)))
+      // Long enough for the map to arrive on the graphics card.
+      await page.waitForTimeout(6000)
+      const style = `${quiet} body * { visibility: hidden !important } [data-chart], [data-chart] canvas { visibility: visible !important }`
+      const shot = await page.locator('[data-chart]').screenshot({ style })
+      console.log(`map/still-${name}`, size(await sharp(shot).resize({ width: name === 'wide' ? 1600 : 900 }).webp({ quality: 82, effort: 6 }).toFile(`public/map/still-${name}.webp`)))
+      await page.context().close()
     }
-    // The cuts go on top of the bands on both sides of them.
-    layers.sort((a, b) => (a.input.length < 200) - (b.input.length < 200))
-    const image = await sharp({ create: { width: S, height: S, channels: 3, background: '#060505' } }).composite(layers).png().toBuffer()
-    console.log('disciplines', size(await sharp(image).resize(1400).webp({ quality: 80, effort: 6 }).toFile(path.join(out, 'disciplines.webp'))))
   },
 
   async drawings() {
     const slugs = projects.filter(({ scene }) => scene === 'cake' || scene === 'journey').map(({ slug }) => slug)
-    for (const [name, device] of Object.entries({ wide: WIDE, narrow: NARROW })) {
-      const context = await browser.newContext({ ...device, reducedMotion: 'reduce' })
-      const page = await context.newPage()
-      await page.goto(url)
-      await page.waitForTimeout(2500)
-      const style = `${quiet} header, [data-copy], [data-text] { visibility: hidden !important }`
-      for (const [picture, spot] of [...slugs.map((slug) => [slug, `#work-${slug} [data-ground]`]), ['about', '#about']]) {
-        const shot = await page.locator(spot).screenshot({ style })
-        console.log(`${picture}-${name}`, size(await sharp(shot).resize({ width: name === 'wide' ? 1920 : 780 }).webp({ quality: 78, effort: 6 }).toFile(path.join(out, `${picture}-${name}.webp`))))
-      }
-      await context.close()
-    }
+    await Promise.all(
+      DEVICES.map(async ([name, device]) => {
+        const context = await browser.newContext({ ...device, deviceScaleFactor: 2, reducedMotion: 'reduce' })
+        const page = await context.newPage()
+        await page.goto(url)
+        await page.waitForTimeout(2500)
+        const style = `${quiet} header, [data-copy], [data-text] { visibility: hidden !important }`
+        for (const [picture, spot] of [...slugs.map((slug) => [slug, `#work-${slug} [data-ground]`]), ['about', '#about']]) {
+          // Its photographs are not loaded before it is near.
+          await page.locator(spot).scrollIntoViewIfNeeded()
+          await page.waitForTimeout(1200)
+          const shot = await page.locator(spot).screenshot({ style })
+          console.log(`${picture}-${name}`, size(await sharp(shot).resize({ width: name === 'wide' ? 1920 : 780 }).webp({ quality: 78, effort: 6 }).toFile(path.join(out, `${picture}-${name}.webp`))))
+        }
+        await context.close()
+      }),
+    )
   },
 
   async first() {
     const periods = {}
-    for (const [name, device] of Object.entries({ wide: WIDE, narrow: NARROW })) {
-      const page = await open(device)
-      const { x, y, r } = await page.evaluate(() => {
-        document.querySelector('.dot').style.visibility = 'hidden'
-        return window.__stage.dot.pose
-      })
-      const { width: w, height: h } = device.viewport
-      periods[name] = { w, h, x: +(x / w).toFixed(5), y: +(y / w).toFixed(5), r: +(r / w).toFixed(5) }
-      const shot = await page.screenshot({ style: quiet })
-      const image = sharp(shot).resize({ width: name === 'wide' ? 1600 : 780 })
-      console.log(`first-${name}`, size(await image.webp({ quality: 80, effort: 6 }).toFile(path.join(out, `first-${name}.webp`))), JSON.stringify(periods[name]))
-    }
-    await writeFile('src/content/first-screen.json', `${JSON.stringify(periods, null, 2)}\n`)
+    await Promise.all(
+      DEVICES.map(async ([name, device]) => {
+        const page = await open({ ...device, deviceScaleFactor: 2 })
+        const { x, y, r } = await page.evaluate(() => {
+          document.querySelector('.dot').style.visibility = 'hidden'
+          return window.__stage.dot.pose
+        })
+        const { width: w, height: h } = device.viewport
+        periods[name] = { w, h, x: +(x / w).toFixed(5), y: +(y / w).toFixed(5), r: +(r / w).toFixed(5) }
+        const shot = await page.screenshot({ style: quiet })
+        const image = sharp(shot).resize({ width: name === 'wide' ? 1600 : 780 })
+        console.log(`first-${name}`, size(await image.webp({ quality: 80, effort: 6 }).toFile(path.join(out, `first-${name}.webp`))), JSON.stringify(periods[name]))
+        await page.context().close()
+      }),
+    )
+    await writeFile('src/content/first-screen.json', `${JSON.stringify({ wide: periods.wide, narrow: periods.narrow }, null, 2)}\n`)
   },
 
   async social() {
@@ -166,6 +178,7 @@ const TAKE = {
         const shot = await page.screenshot({ style })
         const image = sharp(shot).resize({ width: 1200 })
         console.log(`social/${name}`, size(await image.jpeg({ quality: 86, mozjpeg: true }).toFile(`public/social/${name}.jpg`)))
+        await page.context().close()
       }),
     )
   },

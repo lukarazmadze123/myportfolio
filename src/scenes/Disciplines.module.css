@@ -12,13 +12,13 @@
 .guides circle,
 .guides line {
   fill: none;
-  stroke: var(--ivory);
+  stroke: var(--chalk);
   stroke-width: 1;
   stroke-opacity: 0.95;
 }
 
 .text {
-  --size: clamp(40px, 5.5vw, 104px);
+  --size: clamp(38px, 4.9vw, 92px);
   position: absolute;
   left: var(--margin);
   top: 50%;
@@ -60,11 +60,14 @@
 
 @media (max-aspect-ratio: 1/1) {
   .text {
-    --size: 11.2vw;
+    --size: min(10.1vw, 5.6svh, 60px);
     top: auto;
-    bottom: max(56px, var(--bars) + 24px);
+    bottom: var(--bars);
     right: var(--margin);
+    display: grid;
+    align-content: center;
     width: auto;
+    height: calc(var(--sill) - var(--bars));
     transform: none;
   }
   .item p {
@@ -77,20 +80,22 @@
 .three {
   display: none;
 }
+:global(html:not(.motion)) .stage {
+  background: var(--paint) url('/textures/wall.webp') 0 0 / var(--tile);
+}
 :global(html:not(.motion)) .three {
   display: block;
   position: absolute;
-  top: 0;
-  left: calc(max(66vw, 44vw + 36svh) - 50svh);
-  width: 100svh;
-  mask-image: linear-gradient(to right, transparent, #000 34%);
+  inset: 0;
 }
 .three img {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
+  object-position: 76% 50%;
 }
 :global(html:not(.motion)) .end {
-  color: var(--orange);
+  color: var(--brick);
 }
 :global(html:not(.motion)) .text {
   width: min(44vw, 52em);
@@ -109,20 +114,25 @@
 }
 
 @media (max-aspect-ratio: 1/1) {
+  :global(html:not(.motion)) .stage {
+    display: grid;
+    grid-template-rows: auto 1fr;
+  }
   :global(html:not(.motion)) .three {
     position: relative;
-    left: 50%;
-    top: 12px;
-    width: min(112vw, 52svh);
-    margin-bottom: -7svh;
-    transform: translateX(-50%);
+    height: min(108vw, 56svh);
+  }
+  .three img {
+    object-position: 50% 50%;
   }
   :global(html:not(.motion)) .text {
     position: relative;
     left: 0;
     bottom: 0;
+    display: block;
     width: auto;
-    padding: 0 var(--margin) 56px;
+    height: auto;
+    padding: 32px var(--margin) 48px;
   }
   :global(html:not(.motion)) .list {
     gap: 20px;

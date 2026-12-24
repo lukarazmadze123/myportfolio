@@ -44,7 +44,7 @@ export function Case({ project, next }: { project: Project; next: Project }) {
   const [first, ...others] = project.screens
 
   return (
-    <main ref={ref}>
+    <main className={css.page} ref={ref}>
       <noscript>
         <style>{`[data-header] { color: ${project.world.ink} }`}</style>
       </noscript>

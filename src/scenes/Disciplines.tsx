@@ -2,21 +2,23 @@
 
 import { useLayoutEffect } from 'react'
 import { director } from '@/engine/director'
-import { headUnit, project } from '@/engine/head'
+import { behindSill, CROWN, headUnit, project, standing } from '@/engine/head'
 import { onTick } from '@/engine/loop'
 import { clamp, ease, lerp, unlerp } from '@/engine/math'
-import { compass, compassCircle, FACE, lamp, orbit, pen, printed } from '@/engine/roles'
+import { compass, compassCircle, FACE, lamp, orbit, pen, seated, words } from '@/engine/roles'
 import { set } from '@/engine/set'
 import { useScene } from '@/engine/useScene'
 import { viewport } from '@/engine/viewport'
 import css from './Disciplines.module.css'
 
-const LEN = 4.1
+/** The things take their time: every moment after them is written as it was, and this much later. */
+const LATER = 0.62
+const LEN = 4.1 + LATER
 
 const DISCIPLINES = [
   { name: 'Prompt engineering', line: 'Practical AI workflows for real-world use.', at: 0.42 },
-  { name: 'Graphic design', line: 'Visual identities that resonate.', at: 1.62 },
-  { name: 'Web development', line: 'Fast, scalable and accessible web solutions.', at: 2.5 },
+  { name: 'Graphic design', line: 'Visual identities that resonate.', at: 1.62 + LATER },
+  { name: 'Web development', line: 'Fast, scalable and accessible web solutions.', at: 2.5 + LATER },
 ]
 
 /** Heights the blueprint measures, from the scan itself. */
@@ -29,9 +31,13 @@ const LEVELS = [
 ]
 
 const TURN = Math.PI * 2
-const DRAW = { circle: [1.96, 2.28], plumb: [2.3, 2.45] }
-const LEAVE = { from: 0.4, to: 0.94 }
-const SETTLE = { from: 1.2, to: 1.64 }
+const DRAW = { circle: [1.96 + LATER, 2.28 + LATER], plumb: [2.3 + LATER, 2.45 + LATER] }
+/** The marble breaks off in the wake of the dot, and he is made of other things. */
+const BREAK = { from: 0.4, to: 0.94 }
+/** They fly off and find their order on the wall. */
+const LEAVE = { from: 1.2, to: 1.6 }
+/** And come home. */
+const SETTLE = { from: 1.24 + LATER, to: 1.64 + LATER }
 
 export function Disciplines() {
   const ref = useScene({
@@ -54,10 +60,10 @@ export function Disciplines() {
         roll(i ? [names[i - 1], lines[i - 1]] : [q('[data-three]')], [names[i], lines[i]], at)
       })
 
-      const leave = 3.36
+      const leave = 3.36 + LATER
       tl.to([q('[data-one]'), names[2], lines[2]], { yPercent: -112, duration: 0.16, ease: 'power2.in', stagger: 0.02 }, leave - 0.1)
 
-      tl.to(q('[data-guides]'), { autoAlpha: 0, duration: 0.18 }, 2.6)
+      tl.to(q('[data-guides]'), { autoAlpha: 0, duration: 0.18 }, 2.6 + LATER)
     },
     moves: ({ mobile }) => {
       const R = mobile ? 0.48 : 0.98
@@ -67,49 +73,76 @@ export function Disciplines() {
       // On its way back into the ring it stays below the copy, which stands beside him on a wide screen.
       const back = -Math.PI * (mobile ? 0.5 : 0.27)
       return [
-        { scene: 'disciplines', from: 0.2, to: LEAVE.from, pose: () => orbit(start, R, 0.14, size), ease: ease.outCubic, easeR: mobile ? ease.inQuad : ease.linear, arc: mobile ? 0 : -0.1, swap: 0.96 },
+        { scene: 'disciplines', from: 0.2, to: BREAK.from, pose: () => orbit(start, R, 0.14, size), ease: ease.outCubic, easeR: mobile ? ease.inQuad : ease.linear, arc: mobile ? 0 : -0.1, swap: 0.96 },
         {
           // Once around him; the marble comes off in its wake.
           scene: 'disciplines',
-          from: LEAVE.from,
-          to: LEAVE.to,
+          from: BREAK.from,
+          to: BREAK.to,
           ease: ease.linear,
           path: (t) => orbit(start + t * TURN * 0.94, lerp(R, R * 1.1, Math.sin(Math.PI * t)), lerp(0.14, 0.02, t), size),
         },
-        { scene: 'disciplines', from: LEAVE.to, to: 1.06, pose: printed, ease: ease.inOutSine, arc: 0.2 },
-        { scene: 'disciplines', from: 1.14, to: 1.34, pose: () => orbit(back, R * 1.1, 0.12, size), ease: ease.inOutSine, arc: mobile ? 0.2 : 0.16 },
+        // One seat among the fruit is free.
+        { scene: 'disciplines', from: LEAVE.from + 0.08, to: LEAVE.to, pose: seated, ease: ease.inOutSine, arc: 0.2 },
+        { scene: 'disciplines', from: 1.2 + LATER, to: 1.36 + LATER, pose: () => orbit(back, R * 1.1, 0.12, size), ease: ease.inOutSine, arc: mobile ? 0.2 : 0.16 },
         {
           scene: 'disciplines',
-          from: 1.34,
-          to: 1.58,
+          from: 1.36 + LATER,
+          to: 1.58 + LATER,
           ease: ease.linear,
           path: (t) => orbit(lerp(back, Math.PI * 0.34, t), lerp(R * 1.1, R * 0.9, t), 0.12, size),
         },
-        { scene: 'disciplines', from: 1.58, to: 1.7, pose: pen, ease: ease.inOutSine, arc: 0.12 },
-        { scene: 'disciplines', from: 1.84, to: DRAW.circle[0], pose: () => compass(0), ease: ease.inOutSine, arc: -0.25 },
+        { scene: 'disciplines', from: 1.58 + LATER, to: 1.7 + LATER, pose: pen, ease: ease.inOutSine, arc: 0.12 },
+        { scene: 'disciplines', from: 1.84 + LATER, to: DRAW.circle[0], pose: () => compass(0), ease: ease.inOutSine, arc: -0.25 },
         { scene: 'disciplines', from: DRAW.circle[0], to: DRAW.circle[1], path: compass, ease: ease.linear },
         { scene: 'disciplines', from: DRAW.plumb[0], to: DRAW.plumb[1], pose: () => compass(0.5), ease: ease.linear },
-        { scene: 'disciplines', from: 2.5, to: 2.8, pose: () => lamp((director.time('disciplines') - 2.75) / 0.55), ease: ease.inOutSine, arc: 0.18 },
+        { scene: 'disciplines', from: 2.5 + LATER, to: 2.8 + LATER, pose: () => lamp((director.time('disciplines') - 2.75 - LATER) / 0.55), ease: ease.inOutSine, arc: 0.18 },
         // It leaves the lamp behind and gets ready to become a world.
-        { scene: 'disciplines', from: 3.32, to: 3.5, pose: () => ({ x: viewport.w * 0.5, y: viewport.h * 0.5, r: mobile ? 11 : 15 }), ease: ease.inOutSine, arc: -0.12 },
+        { scene: 'disciplines', from: 3.32 + LATER, to: 3.5 + LATER, pose: () => ({ x: viewport.w * 0.5, y: viewport.h * 0.5, r: mobile ? 11 : 15 }), ease: ease.inOutSine, arc: -0.12 },
       ]
     },
-    head: (mobile) => [
-      { scene: 'disciplines', from: 0.18, to: 0.42, set: { rim: 0 } },
-      { scene: 'disciplines', from: 0.3, to: 0.4, set: { glyphs: 1 }, ease: ease.linear },
-      { scene: 'disciplines', from: LEAVE.from, to: LEAVE.to, set: { breakup: 1, leave: 1 }, ease: ease.linear },
-      { scene: 'disciplines', from: LEAVE.to, to: 1.2, set: { yaw: 0.24 }, ease: ease.inOutSine },
-      { scene: 'disciplines', from: SETTLE.from, to: SETTLE.to, set: { settle: 1 }, ease: ease.linear },
-      { scene: 'disciplines', from: 1.26, to: 1.6, set: { yaw: -0.2, ...(mobile ? {} : { x: 0.7, h: 1.18 }) }, ease: ease.inOutSine },
-      { scene: 'disciplines', from: 1.64, to: 1.84, set: { shrink: 1 }, ease: ease.inOutSine },
-      { scene: 'disciplines', from: 1.66, to: 2.02, set: { cage: 1 }, ease: ease.linear },
-      { scene: 'disciplines', from: 1.62, to: 1.96, set: { yaw: -Math.PI / 2, x: mobile ? 0.53 : 0.7, h: mobile ? 0.68 : 1.12, pitch: 0 }, ease: ease.inOutSine },
-      { scene: 'disciplines', from: 2.46, to: 2.98, set: { fill: 1 }, ease: ease.linear },
-      { scene: 'disciplines', from: 2.5, to: 2.75, set: { glyphs: 0 }, ease: ease.linear },
-      { scene: 'disciplines', from: 2.48, to: 3.05, set: { yaw: -0.42, x: mobile ? 0.5 : 0.69, h: mobile ? 0.8 : 1.28 }, ease: ease.inOutSine },
-      { scene: 'disciplines', from: 2.5, to: 2.8, set: { lamp: 1, cone: 34, ax: 0, ay: 0.06, az: 0.2, key: 0.5, fillLight: 0.03 }, ease: ease.inOutSine },
-    ],
+    head: (mobile) => {
+      // His neck always ends at the lower edge of the screen, or behind the parapet of a phone.
+      const stand = mobile ? behindSill : standing
+      return [
+        { scene: 'disciplines', from: 0.18, to: 0.42, set: { rim: 0 } },
+        // He steps back a little: the town on his hair needs room above him.
+        { scene: 'disciplines', from: 0.12, to: 0.56, set: mobile ? behindSill(0.5, 0.7) : standing(0.725, 1.06, CROWN.town), ease: ease.inOutSine },
+        { scene: 'disciplines', from: 0.3, to: 0.4, set: { things: 1 }, ease: ease.linear },
+        { scene: 'disciplines', from: BREAK.from, to: BREAK.to, set: { breakup: 1 }, ease: ease.linear },
+        { scene: 'disciplines', from: LEAVE.from, to: LEAVE.to, set: { leave: 1 }, ease: ease.linear },
+        { scene: 'disciplines', from: LEAVE.from, to: LEAVE.to, set: { yaw: 0.24 }, ease: ease.inOutSine },
+        { scene: 'disciplines', from: SETTLE.from, to: SETTLE.to, set: { settle: 1 }, ease: ease.linear },
+        { scene: 'disciplines', from: 1.3 + LATER, to: 1.6 + LATER, set: { yaw: -0.2, ...(mobile ? stand(0.5, 0.74) : stand(0.7, 1.18)) }, ease: ease.inOutSine },
+        // The sun goes down. A drawing needs no other light than its own lines.
+        { scene: 'disciplines', from: 1.5 + LATER, to: 1.9 + LATER, set: { sun: 0, sky: 0.42 }, ease: ease.inOutSine },
+        { scene: 'disciplines', from: 1.64 + LATER, to: 1.84 + LATER, set: { shrink: 1 }, ease: ease.inOutSine },
+        { scene: 'disciplines', from: 1.66 + LATER, to: 2.02 + LATER, set: { cage: 1 }, ease: ease.linear },
+        { scene: 'disciplines', from: 1.62 + LATER, to: 1.96 + LATER, set: { yaw: -Math.PI / 2, pitch: 0, ...(mobile ? stand(0.53, 0.68) : stand(0.7, 1.12)) }, ease: ease.inOutSine },
+        { scene: 'disciplines', from: 2.46 + LATER, to: 2.98 + LATER, set: { fill: 1 }, ease: ease.linear },
+        { scene: 'disciplines', from: 2.5 + LATER, to: 2.75 + LATER, set: { things: 0 }, ease: ease.linear },
+        { scene: 'disciplines', from: 2.48 + LATER, to: 3.05 + LATER, set: { yaw: -0.42, ...(mobile ? stand(0.5, 0.8) : stand(0.69, 1.28)) }, ease: ease.inOutSine },
+        { scene: 'disciplines', from: 2.5 + LATER, to: 2.8 + LATER, set: { lamp: 1 }, ease: ease.inOutSine },
+      ]
+    },
   })
+
+  // The collection on the wall leaves room for the words.
+  useLayoutEffect(() => {
+    if (viewport.still) return
+    const root = ref.current!
+    const text = root.querySelector<HTMLElement>('[data-words]')!
+    const lines = [root.querySelector<HTMLElement>('[data-one]')!, ...root.querySelectorAll<HTMLElement>('[data-name], [data-line]')]
+    const measure = () => {
+      const top = root.querySelector('.stage')!.getBoundingClientRect().top
+      const box = text.getBoundingClientRect()
+      Object.assign(words, { left: box.left, right: box.left + Math.max(...lines.map((line) => line.firstChild!.parentElement!.scrollWidth)) + 48, top: box.top - top - 8, bottom: box.bottom - top + 8 })
+    }
+    measure()
+    const unwatch = director.onMeasure(measure)
+    void document.fonts.ready.then(measure)
+    return unwatch
+  }, [ref])
 
   // The guides hang on the head itself, so they stay true while it moves.
   useLayoutEffect(() => {
@@ -121,7 +154,7 @@ export function Disciplines() {
     const levels = [...root.querySelectorAll<SVGLineElement>('[data-level]')]
     return onTick('dom', () => {
       const t = director.time('disciplines')
-      const on = t > 1.9 && t < 2.8
+      const on = t > 1.9 + LATER && t < 2.8 + LATER
       svg.style.display = on ? 'block' : 'none'
       if (!on) return
       const c = compassCircle()
@@ -151,7 +184,7 @@ export function Disciplines() {
       id="disciplines"
       data-scene="disciplines"
       ref={ref}
-      style={{ '--len': LEN, '--len-m': 3.1 } as React.CSSProperties}
+      style={{ '--len': LEN, '--len-m': 3.6 } as React.CSSProperties}
     >
       <div className={`stage ${css.stage}`}>
         <svg className={css.guides} data-guides aria-hidden="true">
@@ -163,9 +196,10 @@ export function Disciplines() {
         </svg>
         {/* Without motion: one head in all three states. */}
         <picture className={css.three}>
-          <img src="/stills/disciplines.webp" alt="" width={1400} height={1400} loading="lazy" decoding="async" />
+          <source media="(max-aspect-ratio: 1/1)" srcSet="/stills/disciplines-narrow.webp" />
+          <img src="/stills/disciplines-wide.webp" alt="" loading="lazy" decoding="async" />
         </picture>
-        <div className={css.text}>
+        <div className={css.text} data-words data-ledge>
           <h2 className={css.title}>
             <span className={css.mask}>
               <span data-one>One practice.</span>

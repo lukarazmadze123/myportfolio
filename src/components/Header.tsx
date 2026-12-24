@@ -17,14 +17,24 @@ export function Header() {
   useLayoutEffect(() => {
     const header = ref.current!
     const items = [...header.querySelectorAll<HTMLElement>('[data-nav]')]
-    const [name, list] = [header.querySelector<HTMLElement>('[data-name]')!, header.querySelector<HTMLElement>('nav')!]
+    const words = [header.querySelector<HTMLElement>('[data-name]')!, ...items]
     // Unknown at first: after a change of page the colours of the last one are still on.
-    const shown: { name?: string; nav?: string } = {}
+    const shown: string[] = []
     let active: string | undefined
     let bar: HTMLMetaElement | null = null
-    return onTick('header', () => {
-      if (shown.name !== ink.name) name.style.color = shown.name = ink.name
-      if (shown.nav !== ink.nav) list.style.color = shown.nav = ink.nav
+    const measure = () => {
+      ink.words = words.map((word) => {
+        const { left, top, width, height } = word.getBoundingClientRect()
+        return { x: left + width / 2, y: top + height / 2 }
+      })
+    }
+    measure()
+    void document.fonts.ready.then(measure)
+    const unwatch = director.onMeasure(measure)
+    const untick = onTick('header', () => {
+      ink.colors.forEach((color, i) => {
+        if (shown[i] !== color) words[i].style.color = shown[i] = color
+      })
       if (!bar?.isConnected) bar = document.querySelector('meta[name="theme-color"]')
       if (bar && bar.content !== ink.bar) bar.content = ink.bar
       const now = home ? director.current()?.id : undefined
@@ -36,6 +46,10 @@ export function Header() {
         else item.removeAttribute('aria-current')
       }
     })
+    return () => {
+      unwatch()
+      untick()
+    }
   }, [home])
 
   return (

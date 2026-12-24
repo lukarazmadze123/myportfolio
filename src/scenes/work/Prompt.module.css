@@ -59,7 +59,7 @@
 }
 .row dt {
   font-family: var(--display);
-  font-weight: 500;
+  font-weight: 600;
   font-size: 1.32em;
   line-height: 1.1;
   opacity: var(--name, 1);
@@ -102,7 +102,7 @@
 }
 .graph text {
   font-family: var(--display);
-  font-weight: 500;
+  font-weight: 600;
   font-size: clamp(20px, 2.2vw, 44px);
   fill: var(--ink);
   text-anchor: middle;
@@ -116,7 +116,7 @@
   left: 0;
   overflow: hidden;
   visibility: hidden;
-  background: var(--black);
+  background: var(--pine);
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -146,6 +146,25 @@
   .graph text {
     text-anchor: end;
     transform: translate(-22px, 0.3em);
+  }
+  /* Without motion there is no stage of a fixed height: the document follows the copy, and the page grows with it. */
+  :global(html:not(.motion)) :is(.copy, .root, .doc) {
+    position: static;
+  }
+  :global(html:not(.motion)) .copy {
+    padding: 84px var(--margin) 0;
+  }
+  :global(html:not(.motion)) .doc {
+    width: auto;
+    margin: 44px var(--margin) 64px;
+  }
+}
+
+/* The smallest phones */
+@media (max-width: 350px) and (max-aspect-ratio: 1/1) {
+  .row {
+    font-size: 14px;
+    padding-block: 0.4em 0.5em;
   }
 }
 
