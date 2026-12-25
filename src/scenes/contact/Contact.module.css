@@ -57,6 +57,7 @@
 .field label,
 .topics legend {
   display: block;
+  font-family: var(--label);
   font-weight: 500;
   font-size: var(--small);
 }

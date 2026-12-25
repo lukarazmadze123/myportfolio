@@ -19,7 +19,7 @@ export const FACE = {
 /** Where the pen first touches the drawing: the tip of his nose. */
 export const PEN: [number, number, number] = [0.021, FACE.noseTip, 0.455]
 
-/** The seat among the fruit that stays free for the dot when the collection is laid out. Filled in by the canvas. */
+/** The seat among the things that stays free for the dot when the collection is laid out. Filled in by the canvas. */
 export const pageSeat = { x: 900, y: 420, r: 30 }
 
 /** Where the words of that scene stand, in pixels. The collection keeps clear of it. Filled in by the scene. */
@@ -54,7 +54,7 @@ export function orbit(angle: number, radius: number, y: number, size: number): P
   return { x: clamp(middle + (p.x - middle) * squeeze, r + 8, viewport.w - r - 8), y: p.y, r, front: true }
 }
 
-/** The dot as one more fruit in the collection. */
+/** The dot as one more thing in the collection. */
 export const seated = (): PoseInput => ({ ...pageSeat })
 
 export function pen(): PoseInput {

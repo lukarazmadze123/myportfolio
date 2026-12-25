@@ -24,6 +24,54 @@
   object-fit: cover;
   object-position: 50% 50%;
 }
+/* Postcards of the places on the way. The script slides each to its place as the road passes it. */
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 6px 6px 0;
+  height: auto;
+  background: var(--chalk);
+  border-radius: 5px;
+  box-shadow: 0 14px 34px rgba(8, 14, 12, 0.45);
+  pointer-events: none;
+  visibility: hidden;
+  will-change: transform;
+}
+.card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* Square corners: rounding them costs a long frame the first time a picture is drawn. */
+  aspect-ratio: 4 / 3;
+  background: #22323d;
+}
+.card figcaption {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 2px;
+  color: var(--pine);
+  font: 400 15px/1 var(--label);
+  white-space: nowrap;
+}
+.card figcaption span {
+  font: 400 13px/1 var(--detail);
+  color: #56635c;
+}
+/* On a phone the three stand side by side: the height of the place gives way to its name. */
+@media (max-aspect-ratio: 1/1) {
+  .card figcaption {
+    justify-content: center;
+    font-size: 13px;
+  }
+  .card figcaption span {
+    display: none;
+  }
+}
 /* The copy stands in the sky and keeps low, so the link stands beside the role. */
 .copy {
   top: max(12.5svh, 62px);

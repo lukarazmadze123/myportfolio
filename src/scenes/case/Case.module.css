@@ -39,6 +39,7 @@
   line-height: 1.25;
 }
 .role {
+  font-family: var(--detail);
   margin-top: 0.7em;
   color: var(--soft);
 }
@@ -48,8 +49,7 @@
 .name {
   font-size: min(calc(var(--size) * 1vw), 56svh);
   line-height: 0.86;
-  letter-spacing: -0.03em;
-  margin-left: -0.035em;
+  margin-left: -0.025em;
   padding-bottom: 0.08em;
   width: fit-content;
   text-wrap: wrap;
@@ -86,7 +86,6 @@
 }
 .part h2 {
   font-size: clamp(44px, 5.6vw, 108px);
-  letter-spacing: -0.025em;
 }
 .text {
   max-width: 27em;
@@ -98,6 +97,7 @@
   margin-top: 1em;
 }
 .todo {
+  font-family: var(--detail);
   font-size: 15px;
   line-height: 1.4;
   padding: 0.8em 1em;
@@ -118,6 +118,7 @@
   text-decoration: none;
 }
 .label {
+  font-family: var(--ui);
   font-size: clamp(22px, 2.3vw, 40px);
   text-decoration: underline;
   text-decoration-thickness: 1px;

@@ -16,8 +16,16 @@
   --paint: #47705f;
   --tile: 900px;
 
-  --display: var(--font-cabinet), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
-  --text: var(--font-switzer), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
+  /* Titles. */
+  --display: var(--font-dachi), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
+  /* The little text, a face for each kind of work: what is read, */
+  --text: var(--font-cherry), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
+  /* what is pressed (the menu, buttons, links), */
+  --ui: var(--font-spicy), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
+  /* what names (places, postcards, the fields of the form), */
+  --label: var(--font-holtwood), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
+  /* and small facts (what Luka did, heights, sources). */
+  --detail: var(--font-iceberg), 'Noto Sans Georgian', 'Helvetica Neue', Arial, sans-serif;
 
   --margin: clamp(20px, 2.78vw, 56px);
   /* How much the toolbars of a phone may cover at the bottom of a pinned stage. */
@@ -79,7 +87,6 @@ h3 {
   font-family: var(--display);
   font-weight: 600;
   line-height: 0.96;
-  letter-spacing: -0.022em;
   text-wrap: balance;
 }
 
@@ -131,6 +138,7 @@ canvas {
 }
 
 .button {
+  font-family: var(--ui);
   display: inline-block;
   padding: 0.86em 1.5em 0.9em;
   background: var(--chalk);
@@ -147,6 +155,7 @@ canvas {
   background: #fff;
 }
 .link {
+  font-family: var(--ui);
   display: inline-block;
   position: relative;
   padding-block: 0.6em;
@@ -351,12 +360,12 @@ html:not(.js) .stage canvas {
   );
 }
 
-/* The place of a full stop, waiting for the dot. Measured from the period of Cabinet Grotesk. */
+/* The place of a full stop, waiting for the dot. Measured from the period of Dachi The Lynx, at the size it is set. */
 .stop {
   display: inline-block;
-  width: 0.132em;
-  height: 0.132em;
-  margin-left: 0.045em;
+  width: 0.175em;
+  height: 0.175em;
+  margin-left: 0.044em;
   vertical-align: 0;
   border-radius: 50%;
 }

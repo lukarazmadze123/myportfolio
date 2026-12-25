@@ -117,7 +117,7 @@ const TAKE = {
     const sizes = { wide: { viewport: { width: 1600, height: 900 }, deviceScaleFactor: 1 }, tall: { viewport: { width: 600, height: 733 }, deviceScaleFactor: 1.5 } }
     for (const [name, device] of Object.entries(sizes)) {
       const page = await open(device)
-      await page.evaluate(() => window.__stage.jump(window.__stage.director.at('work-geoway-travel', 4.4)))
+      await page.evaluate(() => window.__stage.jump(window.__stage.director.at('work-geoway-travel', 2.45)))
       // Long enough for the map to arrive on the graphics card.
       await page.waitForTimeout(6000)
       const style = `${quiet} body * { visibility: hidden !important } [data-chart], [data-chart] canvas { visibility: visible !important }`

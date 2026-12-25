@@ -58,7 +58,7 @@
   stroke-opacity: 1;
 }
 .branches text {
-  font-family: var(--text);
+  font-family: var(--detail);
   font-weight: 400;
 }
 .footer text {

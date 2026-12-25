@@ -1,8 +1,8 @@
 /**
- * Cabinet Grotesk and Switzer come from Fontshare under the ITF Free Font License.
- * It allows self-hosting on your own site but not redistribution, and a public
- * git repository counts as redistribution. So the two files are git-ignored and
- * this script fetches the official packages when they are missing.
+ * Dachi The Lynx, the face of the titles, is Mariam Chachanidze's, a free download
+ * from typeface.ge. No licence is published for it, so it is not put in the
+ * repository: the file is git-ignored and this script fetches it when missing.
+ * The Google fonts beside it may be passed on, they are in the repository.
  *
  * Runs on its own before `npm run dev` and `npm run build`.
  */
@@ -13,10 +13,7 @@ import { fileURLToPath } from 'node:url'
 import { inflateRawSync } from 'node:zlib'
 
 const DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src/fonts')
-const FONTS = [
-  { slug: 'cabinet-grotesk', file: 'CabinetGrotesk-Variable.woff2' },
-  { slug: 'switzer', file: 'Switzer-Variable.woff2' },
-]
+const FONTS = [{ url: 'https://typeface.ge/en/font/545/download', entry: 'Dachi The Lynx - Regular.otf', file: 'DachiTheLynx.otf' }]
 
 /** Reads one entry out of a zip through its central directory. */
 function unzip(zip, name) {
@@ -29,7 +26,7 @@ function unzip(zip, name) {
     const nameLength = zip.readUInt16LE(at + 28)
     const local = zip.readUInt32LE(at + 42)
     const entry = zip.toString('utf8', at + 46, at + 46 + nameLength)
-    if (entry.endsWith(`/${name}`)) {
+    if (entry === name || entry.endsWith(`/${name}`)) {
       const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28)
       const data = zip.subarray(start, start + size)
       return method === 8 ? inflateRawSync(data) : data
@@ -41,10 +38,10 @@ function unzip(zip, name) {
 
 await mkdir(DIR, { recursive: true })
 await Promise.all(
-  FONTS.filter(({ file }) => !existsSync(path.join(DIR, file))).map(async ({ slug, file }) => {
-    const res = await fetch(`https://api.fontshare.com/v2/fonts/download/${slug}`)
-    if (!res.ok) throw new Error(`Fontshare answered ${res.status} for ${slug}`)
-    await writeFile(path.join(DIR, file), unzip(Buffer.from(await res.arrayBuffer()), file))
+  FONTS.filter(({ file }) => !existsSync(path.join(DIR, file))).map(async ({ url, entry, file }) => {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`${new URL(url).host} answered ${res.status} for ${file}`)
+    await writeFile(path.join(DIR, file), unzip(Buffer.from(await res.arrayBuffer()), entry))
     console.log(`fetched ${file}`)
   }),
 )

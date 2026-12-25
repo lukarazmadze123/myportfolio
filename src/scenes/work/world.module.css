@@ -39,7 +39,6 @@
   display: grid;
   place-items: center;
   font-size: clamp(64px, 15vw, 280px);
-  letter-spacing: -0.02em;
   line-height: 0.86;
   text-align: center;
 }
@@ -67,8 +66,7 @@
 .name {
   font-size: clamp(56px, 8.4vw, 168px);
   line-height: 0.9;
-  letter-spacing: -0.03em;
-  margin-left: -0.035em;
+  margin-left: -0.025em;
   /* As wide as the word, or it would change its size at the start of its way to the case study. */
   width: fit-content;
 }
@@ -83,6 +81,7 @@
   line-height: 1.36;
 }
 .role {
+  font-family: var(--detail);
   margin-top: 0.7em;
   color: var(--soft);
 }

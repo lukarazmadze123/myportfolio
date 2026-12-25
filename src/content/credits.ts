@@ -31,6 +31,14 @@ export const DATA: Credit[] = [
     source: 'https://esa-worldcover.org/en',
   },
   {
+    what: 'The colour of the ground',
+    title: 'Sentinel-2 Level-2A, summers of 2023 and 2024',
+    author: 'Contains modified Copernicus Sentinel data 2023–2024',
+    licence: 'Free and open',
+    licenceUrl: 'https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice',
+    source: 'https://registry.opendata.aws/sentinel-2-l2a-cogs/',
+  },
+  {
     what: 'The height of the land',
     title: 'Terrain Tiles on AWS Open Data',
     author: 'SRTM and others, courtesy of the U.S. Geological Survey',

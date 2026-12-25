@@ -4,7 +4,8 @@
  *
  *   node scripts/check-rest.mjs [--url http://localhost:3000] [--step 0.5] [--mobile]
  *
- * Two things are allowed: twice a second the site looks after itself, and letters in the air drift.
+ * Two things are allowed: twice a second the site looks after itself, and in the evening over Tbilisi the town
+ * goes on living, about thirty times a second.
  */
 import { openBrowser } from './browser.mjs'
 
@@ -41,7 +42,7 @@ let restless = 0
 for (let y = 0; y < limit; y += screen * step) {
   await page.evaluate((to) => window.scrollTo(0, to), y)
   await page.waitForTimeout(1400)
-  const { scene, time, busy } = await page.evaluate(async () => {
+  const { scene, time, busy, town } = await page.evaluate(async () => {
     const start = performance.now()
     let busy = 0
     let seen = window.__work
@@ -56,11 +57,11 @@ for (let y = 0; y < limit; y += screen * step) {
     })
     const { director } = window.__stage
     const scene = director.current()?.id ?? ''
-    return { scene, time: director.time(scene), busy }
+    const about = director.time('about')
+    return { scene, time: director.time(scene), busy, town: about > 0 && about < 3.4 }
   })
   places++
-  const flying = scene === 'disciplines' && time > 0.38 && time < 1.68
-  if (busy <= (flying ? 100 : 3)) continue
+  if (busy <= (town ? 36 : 3)) continue
   restless++
   console.log(`  ${scene} ${time.toFixed(2)}: ${busy} busy frames in a second`)
 }

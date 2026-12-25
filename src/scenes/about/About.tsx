@@ -100,11 +100,17 @@ export function About() {
     broken.observe(copy)
     const previous = el.previousElementSibling?.querySelector<HTMLElement>('[data-ground]')
     let last = -1
+    // Whether the town is there to be seen. Its people walk on while nobody scrolls.
+    let seen = false
+    const alive = onTick('gl', () => {
+      if (seen) dusk!.live()
+    })
     const untick = onTick('dom', () => {
       const y = director.y
       const on = y > director.at('about', 0) && y < director.at('about', LEN) + viewport.h * 0.4
       band.style.visibility = front.style.visibility = air.style.visibility = on ? 'visible' : 'hidden'
       const t = on ? director.time('about') : -1
+      seen = on && t < EVENING.flood[1]
       if (t === last && !on) return
       last = t
       // The last project and the evening are one tall page: one leaves at the top while the other comes up.
@@ -122,6 +128,7 @@ export function About() {
       unwatch()
       broken.disconnect()
       untick()
+      alive()
       forget()
       leave()
     }

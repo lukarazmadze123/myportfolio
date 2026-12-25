@@ -9,7 +9,7 @@ import css from './Case.module.css'
 
 /** Long names are set smaller. The number is the size of the type in vw. */
 const sizeOf = (name: string) => (name.length <= 8 ? 25 : name.length <= 14 ? 14.6 : 11.2)
-const sizeOnPhone = (name: string) => (name.length <= 8 ? 27 : name.length <= 14 ? 22 : 16.4)
+const sizeOnPhone = (name: string) => (name.length <= 8 ? 24.5 : name.length <= 14 ? 22 : 16.4)
 
 /** The name of a project with the dot as its full stop, which never stands on a line of its own. */
 function Name({ children }: { children: string }) {

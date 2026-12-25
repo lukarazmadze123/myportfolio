@@ -133,7 +133,7 @@ expect('and is readable there', light.every((l) => l > 180), light.map(Math.roun
 // The address says #work, but by now the visitor is two projects further.
 await menu.getByRole('link', { name: 'Work' }).click()
 await page.waitForTimeout(1100)
-await go('work-geoway-travel', 2.8)
+await go('work-geoway-travel', 2.3)
 await page.waitForTimeout(300)
 const there = await state()
 await page.getByRole('link', { name: 'Read the GeoWay Travel case study' }).click()

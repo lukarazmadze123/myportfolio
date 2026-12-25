@@ -69,11 +69,15 @@ export function Credits() {
         <Heading level="h2">Type</Heading>
         <div className={css.text}>
           <p>
-            Cabinet Grotesk and Switzer come from the Indian Type Foundry through{' '}
-            <a href="https://www.fontshare.com" target="_blank" rel="noopener">
-              Fontshare
-            </a>{' '}
-            and Noto Sans Georgian from Google.
+            The titles are set in Dachi The Lynx by Mariam Chachanidze, from{' '}
+            <a href="https://typeface.ge/en/font/Dachi+The+Lynx" target="_blank" rel="noopener">
+              typeface.ge
+            </a>
+            . The small text is set in Cherry Cream Soda, Spicy Rice, Holtwood One SC and Iceberg, and Georgian in Noto Sans Georgian, all from{' '}
+            <a href="https://fonts.google.com" target="_blank" rel="noopener">
+              Google Fonts
+            </a>
+            .
           </p>
         </div>
       </section>

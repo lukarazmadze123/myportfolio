@@ -2,9 +2,9 @@ import type { CSSProperties } from 'react'
 import type { Project, Screen } from '@/content/projects'
 import css from './Print.module.css'
 
-/** Roughly how wide a letter of the display type is, in ems. Georgian comes from another font and is wider. */
+/** Roughly how wide a letter of the display type is, in ems: Dachi The Lynx at the size it is set, all capitals. */
 const letter = (c: string) =>
-  /[\u10a0-\u10ff]/.test(c) ? 0.8 : /[ijlft.,’]/.test(c) ? 0.29 : /[mwMW]/.test(c) ? 0.78 : /[A-Z]/.test(c) ? 0.64 : 0.48
+  /[\u10a0-\u10ff]/.test(c) ? 0.62 : /[i.,’]/i.test(c) ? 0.25 : /[mw]/i.test(c) ? 0.8 : /[jlf]/i.test(c) ? 0.5 : 0.59
 
 /** The largest type at which a text still fits on its page. All lengths are hundredths of the page's width. */
 function fit(text: string, height: number) {
@@ -20,7 +20,7 @@ function fit(text: string, height: number) {
         lines++
         x = 0
       }
-      x += word + 0.25
+      x += word + 0.38
     }
     if (longest < room && lines * size * 0.94 < height - 21) break
   }

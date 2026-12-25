@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Shell } from '@/components/Shell'
 import { site } from '@/config/site'
-import { cabinet, switzer } from './fonts'
+import { cherry, dachi, holtwood, iceberg, spicy } from './fonts'
 import './globals.css'
 
 const cover = [{ url: '/social/home.jpg', width: 1200, height: 630, alt: 'Digital craft. Built with intent. Michelangelo’s David looks at the headline.' }]
@@ -29,7 +29,7 @@ const boot = `(function(d){var m=matchMedia('(prefers-reduced-motion: reduce)');
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cabinet.variable} ${switzer.variable}`} suppressHydrationWarning>
+    <html lang="en" className={[dachi, cherry, spicy, holtwood, iceberg].map((font) => font.variable).join(' ')} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: boot }} />
       </head>

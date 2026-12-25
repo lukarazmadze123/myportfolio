@@ -1,10 +1,12 @@
 /**
- * The evening over Tbilisi of the About scene, in three steps:
+ * The evening over Tbilisi of the About scene, in four steps:
  *
  *   node scripts/build-town.mjs data      heights, houses, streets, river and woods around the old town,
  *                                        into assets-src/town/scene.json
  *   blender --background --factory-startup --python scripts/blender/town.py -- assets-src/town
- *   node scripts/build-town.mjs pack      turns the renders into public/views/dusk-<form>-*.webp and writes
+ *   blender --background --factory-startup --python scripts/blender/walkers.py -- assets-src/town
+ *   node scripts/build-town.mjs pack      turns the renders into public/views/dusk-<form>-*.webp, life.webp and
+ *                                        life-<form>.json (what moves, and where), and writes
  *                                        src/content/evening.json: where the tower, the hills and the sky are
  *
  * Sources (cached in assets-src, which git ignores):
@@ -245,12 +247,15 @@ async function data() {
   const [rs, rw] = [fromM(0, my0)[1], fromM(mx0, 0)[0]]
   const [rn, re] = [fromM(0, my1)[1], fromM(mx1, 0)[0]]
   const roads = await overpass('town-roads.json', `[out:json][timeout:120];way["highway"](${rs.toFixed(4)},${rw.toFixed(4)},${rn.toFixed(4)},${re.toFixed(4)});out geom tags;`)
-  const WIDTH = { motorway: 16, trunk: 16, primary: 15, secondary: 12, tertiary: 10, residential: 7, living_street: 6, unclassified: 7, pedestrian: 7, service: 4, footway: 2.5 }
+  const WIDTH = { motorway: 16, trunk: 16, primary: 15, secondary: 12, tertiary: 10, residential: 7, living_street: 6, unclassified: 7, pedestrian: 7, service: 4, footway: 2.5, path: 2, steps: 2.5 }
   const streets = []
   for (const way of roads.elements) {
     const width = WIDTH[way.tags?.highway]
     if (!width || !way.geometry || way.tags.tunnel === 'yes') continue
     const line = way.geometry.map((g) => toM(g.lon, g.lat))
+    // A one-way street is listed in the direction its cars drive.
+    const oneway = way.tags.oneway === 'yes' || way.tags.oneway === '-1' || way.tags.junction === 'roundabout' ? 1 : 0
+    if (way.tags.oneway === '-1') line.reverse()
     // A point at least every ten metres, so it can lie on the ground.
     const points = [line[0]]
     for (let i = 1; i < line.length; i++) {
@@ -259,7 +264,7 @@ async function data() {
       for (let k = 1; k <= n; k++) points.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n])
     }
     const bridge = way.tags.bridge ? 1 : 0
-    streets.push({ width, lit: width >= 4 ? 1 : 0, points: points.map(([x, y]) => [round(x), round(y), round(bridge ? Math.max(land(x, y), 9) : Math.max(land(x, y), 1.2))]) })
+    streets.push({ width, kind: way.tags.highway, oneway, lit: width >= 4 ? 1 : 0, points: points.map(([x, y]) => [round(x), round(y), round(bridge ? Math.max(land(x, y), 9) : Math.max(land(x, y), 1.2))]) })
   }
 
   /* ---- woods near by, and where the city goes on in the distance */
@@ -313,37 +318,160 @@ async function data() {
 
 const FORMS = { wide: { w: 2400, h: 1209 }, tall: { w: 1200, h: 2048 } }
 const COLUMNS = 40
+/** The colour the far air of the evening takes, with the lamps on and off. */
+const AIR = { town: [66, 64, 96], off: [44, 46, 74] }
+
+const smoothstep = (a, b, v) => {
+  const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
+  return t * t * (3 - 2 * t)
+}
+
+/** Lets what is far sink into the air of the evening. Lamps shine through it better than walls. */
+function haze(rgb, near, air) {
+  for (let i = 0; i < near.length; i++) {
+    const luma = (rgb[i * 3] * 0.21 + rgb[i * 3 + 1] * 0.72 + rgb[i * 3 + 2] * 0.07) / 255
+    const amount = 0.55 * smoothstep(0.52, 0.04, near[i] / 255) * (1 - 0.75 * smoothstep(0.45, 0.85, luma))
+    if (!amount) continue
+    for (let c = 0; c < 3; c++) rgb[i * 3 + c] += (air[c] - rgb[i * 3 + c]) * amount
+  }
+}
+
+/** The light that spills round bright things, as it does in a camera. */
+async function bloom(rgb, w, h) {
+  const bright = Buffer.alloc(w * h * 3)
+  for (let i = 0; i < w * h; i++) {
+    const top = Math.max(rgb[i * 3], rgb[i * 3 + 1], rgb[i * 3 + 2])
+    const share = smoothstep(190, 250, top)
+    if (share) for (let c = 0; c < 3; c++) bright[i * 3 + c] = rgb[i * 3 + c] * share
+  }
+  const blurred = (sigma) => sharp(bright, { raw: { width: w, height: h, channels: 3 } }).blur(sigma).raw().toBuffer()
+  const [close, wide] = await Promise.all([blurred(w / 600), blurred(w / 140)])
+  for (let i = 0; i < w * h * 3; i++) {
+    const glow = Math.min(255, close[i] * 0.5 + wide[i] * 0.55)
+    rgb[i] = 255 - ((255 - rgb[i]) * (255 - glow)) / 255
+  }
+}
+
+/**
+ * The picture of light ids for the browser: red says what a pixel is (see town.py), green sets every window apart,
+ * so that each one can be switched by itself. The ids reach one pixel further than the light, to cover its soft edge.
+ */
+function lights(ids, w, h) {
+  const grown = Uint8Array.from(ids)
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x
+      if (!ids[i]) grown[i] = ids[i - 1] || ids[i + 1] || ids[i - w] || ids[i + w]
+    }
+  const out = Buffer.alloc(w * h * 3)
+  const done = new Uint8Array(w * h)
+  const stack = []
+  let count = 0
+  for (let start = 0; start < w * h; start++) {
+    if (done[start] || !grown[start]) continue
+    const group = Math.floor(hash(++count, 7) * 256)
+    const id = grown[start]
+    done[start] = 1
+    stack.push(start)
+    while (stack.length) {
+      const i = stack.pop()
+      out[i * 3] = id
+      out[i * 3 + 1] = group
+      const x = i % w
+      for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) {
+        if (j < 0 || j >= w * h || done[j] || grown[j] !== id) continue
+        done[j] = 1
+        stack.push(j)
+      }
+    }
+  }
+  return { out, count }
+}
+
+/** The people and the cars on one sheet, the cars below the people. */
+async function sheet() {
+  const life = JSON.parse((await readFile(path.join(WORK, 'life.json'))).toString())
+  const size = ({ cell, columns, rows }) => [cell[0] * columns, cell[1] * rows]
+  const [pw, ph] = size(life.people)
+  const [cw, ch] = size(life.cars)
+  const [width, height] = [Math.max(pw, cw), ph + ch]
+  const file = await sharp({ create: { width, height, channels: 4, background: '#0000' } })
+    .composite([
+      { input: path.join(WORK, 'people.png'), left: 0, top: 0 },
+      { input: path.join(WORK, 'cars.png'), left: 0, top: ph },
+    ])
+    .webp({ quality: 84, alphaQuality: 88, effort: 6 })
+    .toFile(path.join(OUT, 'life.webp'))
+  console.log(`life ${width}x${height} ${Math.round(file.size / 1024)} KB`)
+  const strip = ({ cell, metres, ground, columns }, top) => ({ cell, metres, ground, columns, top })
+  return {
+    size: [width, height],
+    people: { ...strip(life.people, 0), outfits: life.people.outfits, headings: life.people.headings, steps: life.people.steps },
+    cars: { ...strip(life.cars, ph), colors: life.cars.colors, headings: life.cars.headings },
+  }
+}
+
+/** The town with the evening in it but the lamps not yet changed by the browser: the GeoWay site lays it over the sky. */
+const finished = (rgb, alpha, w, h, form) =>
+  sharp(rgb, { raw: { width: w, height: h, channels: 3 } })
+    .joinChannel(alpha, { raw: { width: w, height: h, channels: 1 } })
+    .png()
+    .toFile(path.join(WORK, `done-${form}-town.png`))
+
+/** The wide view once more, larger, for the foot of the GeoWay site. It is as near as the wide one, pixel for pixel. */
+async function footer() {
+  const big = path.join(WORK, 'render-footer-town.png')
+  if (!existsSync(big)) return
+  const { width, height } = await sharp(big).metadata()
+  const alpha = await sharp(big).extractChannel(3).raw().toBuffer()
+  const near = await sharp(path.join(WORK, 'render-wide-near.png')).extractChannel(0).resize(width, height, { fit: 'fill' }).toColourspace('b-w').raw().toBuffer()
+  const town = await sharp(big).flatten({ background: '#000' }).raw().toBuffer()
+  haze(town, near, AIR.town)
+  await bloom(town, width, height)
+  await finished(town, alpha, width, height, 'footer')
+}
 
 async function pack() {
   await mkdir(OUT, { recursive: true })
   const numbers = {}
   for (const [form, { w, h }] of Object.entries(FORMS)) {
     const load = (name) => path.join(WORK, `render-${form}-${name}.png`)
-    const alpha = await sharp(load('town')).extractChannel(3).raw().toBuffer()
-    const near = await sharp(load('near')).extractChannel(0).raw().toBuffer()
     const info = await sharp(load('town')).metadata()
     if (info.width !== w || info.height !== h) throw new Error(`${form}: ${info.width}x${info.height}`)
+    const channel = (name, i) => sharp(load(name)).extractChannel(i).raw().toBuffer()
+    const [alpha, near, veil, ids] = await Promise.all([channel('town', 3), channel('near', 0), channel('veil', 0), channel('ids', 0)])
+    const flat = (name) => sharp(load(name)).flatten({ background: '#000' }).raw().toBuffer()
+    const [town, off] = await Promise.all([flat('town'), flat('off')])
+    haze(town, near, AIR.town)
+    haze(off, near, AIR.off)
+    await bloom(town, w, h)
+    await finished(town, alpha, w, h, form)
+
     const [mw, mh] = [w / 2, Math.round(h / 2)]
     // One channel in, one out: left to itself sharp would hand back three.
     const half = (data) => sharp(data, { raw: { width: w, height: h, channels: 1 } }).resize(mw, mh, { fit: 'fill' }).toColourspace('b-w').raw().toBuffer()
-    const [land, depth] = await Promise.all([half(alpha), half(near)])
-    // Red says what is town and what is sky, green how near it is.
+    const [land, depth, glass] = await Promise.all([half(alpha), half(near), half(veil)])
+    // Red says what is town and what is sky, green how near it is, blue how near with what can be seen through.
     const maps = Buffer.alloc(mw * mh * 3)
-    for (let i = 0; i < mw * mh; i++) [maps[i * 3], maps[i * 3 + 1]] = [land[i], depth[i]]
+    for (let i = 0; i < mw * mh; i++) [maps[i * 3], maps[i * 3 + 1], maps[i * 3 + 2]] = [land[i], depth[i], glass[i]]
+    const code = lights(ids, w, h)
+
     const save = async (picture, name, options) => {
       const file = await picture.webp({ effort: 6, ...options }).toFile(path.join(OUT, `dusk-${form}-${name}.webp`))
       return `${name} ${Math.round(file.size / 1024)} KB`
     }
-    const flat = (name) => sharp(load(name)).flatten({ background: '#000' })
+    const raw = (data, width, height) => sharp(data, { raw: { width, height, channels: 3 } })
     console.log(
       form,
+      `${code.count} lights,`,
       (
         await Promise.all([
-          save(sharp(load('sky')).removeAlpha().resize(mw), 'sky', { quality: 92, smartSubsample: true }),
-          save(flat('town'), 'town', { quality: 84, smartSubsample: true }),
-          save(flat('off'), 'off', { quality: 76, smartSubsample: true }),
+          save(sharp(load('sky')).removeAlpha().resize(Math.round(w * 0.75)), 'sky', { quality: 90, smartSubsample: true }),
+          save(raw(town, w, h), 'town', { quality: 84, smartSubsample: true }),
+          save(raw(off, w, h), 'off', { quality: 76, smartSubsample: true }),
           // Numbers, not colours: kept exact, or one channel would bleed into the other.
-          save(sharp(maps, { raw: { width: mw, height: mh, channels: 3 } }), 'maps', { lossless: true }),
+          save(raw(maps, mw, mh), 'maps', { lossless: true }),
+          save(raw(code.out, w, h), 'ids', { lossless: true }),
         ])
       ).join(', '),
     )
@@ -359,12 +487,15 @@ async function pack() {
       for (let x = Math.floor((c * w) / COLUMNS); x < Math.floor(((c + 1) * w) / COLUMNS); x += 2) min = Math.min(min, top(x))
       return +(min / h).toFixed(3)
     })
-    const marks = JSON.parse((await readFile(path.join(WORK, `marks-${form}.json`))).toString())
+    const { tower, ...moving } = JSON.parse((await readFile(path.join(WORK, `marks-${form}.json`))).toString())
+    await writeFile(path.join(OUT, `life-${form}.json`), JSON.stringify(moving))
     const sunset = form === 'wide' ? 0.77 : 0.75
-    numbers[form] = { w, h, tower: marks.tower.map((v) => +v.toFixed(3)), hills: +(top(Math.round(sunset * w)) / h).toFixed(4), outline }
+    numbers[form] = { w, h, tower: tower.map((v) => +v.toFixed(3)), hills: +(top(Math.round(sunset * w)) / h).toFixed(4), outline }
   }
+  await footer()
+  numbers.life = await sheet()
   await writeFile(path.join(ROOT, 'src/content/evening.json'), JSON.stringify(numbers, null, 2) + '\n')
-  console.log(JSON.stringify(Object.fromEntries(Object.entries(numbers).map(([f, v]) => [f, { tower: v.tower, hills: v.hills }]))))
+  console.log(JSON.stringify(Object.fromEntries(Object.entries(FORMS).map(([f]) => [f, { tower: numbers[f].tower, hills: numbers[f].hills }]))))
 }
 
 const step = process.argv[2]

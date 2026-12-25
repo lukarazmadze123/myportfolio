@@ -23,6 +23,8 @@ vec2 place() { return vec2(gl_FragCoord.x, uStage.y - gl_FragCoord.y) / uStage.z
 export class Pane {
   readonly canvas = document.createElement('canvas')
   readonly gl: WebGL2RenderingContext | null
+  /** Pixels of the canvas per CSS pixel. */
+  ratio = 1
   private program: WebGLProgram | null = null
   private spots = new Map<string, WebGLUniformLocation | null>()
 
@@ -50,7 +52,7 @@ export class Pane {
   begin() {
     const { gl, canvas } = this
     if (!gl || gl.isContextLost()) return null
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
+    const ratio = (this.ratio = Math.min(window.devicePixelRatio || 1, 1.5))
     const [width, height] = [Math.round(viewport.w * ratio), Math.round(viewport.h * ratio)]
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width
@@ -67,8 +69,11 @@ export class Pane {
     return gl
   }
 
-  /** Puts a picture on the graphics card. */
-  upload(bitmap: ImageBitmap) {
+  /**
+   * Puts a picture on the graphics card. `exact` is for pictures of numbers, which must not be mixed with their
+   * neighbours, `small` for pictures that are often drawn much smaller than they are.
+   */
+  upload(bitmap: ImageBitmap, how?: 'exact' | 'small') {
     const { gl } = this
     if (!gl) return null
     const texture = gl.createTexture()
@@ -76,7 +81,9 @@ export class Pane {
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap)
     for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE)
-    for (const filter of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, filter, gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, how === 'exact' ? gl.NEAREST : how === 'small' ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, how === 'exact' ? gl.NEAREST : gl.LINEAR)
+    if (how === 'small') gl.generateMipmap(gl.TEXTURE_2D)
     // The card takes a picture over when something is painted with it for the first time, and that takes a moment.
     // Better now, unseen, than in the first frame of the scene.
     this.program ??= this.link(gl)
@@ -117,11 +124,14 @@ export class Pane {
   }
 }
 
-/** A picture, unpacked beside the page and not in it, or the page would stand still for a moment. */
-export async function fetchPicture(src: string) {
+/**
+ * A picture, unpacked beside the page and not in it, or the page would stand still for a moment. One with holes
+ * that is drawn small is best multiplied with its holes right away, or their colour would creep in at the edges.
+ */
+export async function fetchPicture(src: string, premultiply = false) {
   const response = await fetch(src)
   if (!response.ok) throw new Error(`${src}: ${response.status}`)
-  return createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })
+  return createImageBitmap(await response.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: premultiply ? 'premultiply' : 'none' })
 }
 
 /** When the browser has nothing better to do. */

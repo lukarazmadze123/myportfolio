@@ -32,5 +32,7 @@ Thumbs.db
 /public/models/*.stl
 /public/models/*.obj
 
-# Fontshare fonts may be self-hosted but not redistributed; scripts/fetch-fonts.mjs gets them
+# Dachi The Lynx has no published licence to pass it on; scripts/fetch-fonts.mjs gets it
+/src/fonts/DachiTheLynx.otf
+# Fontshare fonts may be self-hosted but not redistributed
 /src/fonts/*-Variable.woff2

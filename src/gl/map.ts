@@ -27,6 +27,9 @@ export interface Shot {
 
 const { xs, ys, exag, sheets, route } = data
 
+/** How far up the walls of a house go before the roof begins, as a share of its height. */
+const EAVE = 0.68
+
 /* ------------------------------------------------------------------ shaders */
 
 const COMMON = /* glsl */ `#version 300 es
@@ -105,6 +108,10 @@ void main() {
   /* Turned, so its squares do not line up with anything. */
   vec2 r = mat2(.8, .6, -.6, .8) * p;
   if (near > 0.) color *= 1. + near * ((grain(r * 41.) - .5) * .15 + (grain(p * 13.) - .5) * .16);
+  /* On a steep slope a picture taken from above is drawn out into streaks: layers of rock break them up. */
+  vec3 face = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+  float steep = smoothstep(.25, .7, 1. - abs(face.z)) * (1. - smoothstep(6., 18., length(vWorld - uEye)));
+  if (steep > 0.) color *= 1. + steep * (grain(vec2((p.x + p.y) * 9., vWorld.z * 55.)) - .5) * .22;
   color = haze(color, vWorld);
   /* Where the map ends it goes over into the air. */
   color = mix(airColor(vWorld - uEye), color, smoothstep(0., 1., within(uBoxOuter, p, 16.)));
@@ -145,13 +152,24 @@ out vec4 outColor;
 ${LIGHT}
 ${GRAIN}
 void main() {
-  /* Stone and grass are never one flat colour. */
-  vec2 p = vec2(vWorld.x + vWorld.z * 1.7, vWorld.y - vWorld.z * 1.3);
+  vec3 n = normalize(vNormal);
+  /* Stone and grass are never one flat colour. Walls are speckled along and up, the rest as seen from above. */
+  vec2 p = abs(n.z) < .6 ? vec2(dot(vWorld.xy, vec2(-n.y, n.x)), vWorld.z) : vWorld.xy;
   vec3 albedo = vColor * (1. + (grain(p * 46.) - .5) * .17 + (grain(p * 13.) - .5) * .15);
-  outColor = vec4(haze(lit(albedo, normalize(vNormal), 1.), vWorld), 1.);
+  /* The walls of churches and forts are stone laid in courses, which shows once they are close enough. */
+  float warm = vColor.r - vColor.b;
+  if (vColor.r > .5 && warm > .08 && warm < .4 && abs(n.z) < .4) {
+    float course = vWorld.z / .0135;
+    float along = dot(vWorld.xy, vec2(-n.y, n.x)) / .03 + floor(course) * .5;
+    float clear = 1. - smoothstep(.3, .7, fwidth(course) + fwidth(along));
+    float mortar = 1. - step(.13, fract(course)) * step(.07, fract(along));
+    albedo *= 1. + clear * ((speck(vec2(floor(course), floor(along))) - .5) * .22 - mortar * .17);
+  }
+  outColor = vec4(haze(lit(albedo, n, 1.), vWorld), 1.);
 }`
 
 const HOUSE_VS = /* glsl */ `
+const float EAVE = ${EAVE};
 in vec3 aCorner;
 in vec3 aSide;
 in vec4 aPlace; /* x, y, z, width */
@@ -161,18 +179,28 @@ out vec3 vWorld;
 out vec3 vNormal;
 out vec3 vColor;
 out float vUp;
+/* Across the wall, up it, and whether it is a wall at all. */
+out vec3 vWall;
 const vec3 ROOFS[5] = vec3[](vec3(.69, .35, .26), vec3(.79, .77, .73), vec3(.83, .76, .62), vec3(.52, .56, .57), vec3(.42, .34, .30));
 const vec3 WALLS[5] = vec3[](vec3(.86, .80, .72), vec3(.90, .88, .83), vec3(.78, .66, .52), vec3(.82, .80, .77), vec3(.79, .71, .63));
 void main() {
   float c = cos(aShape.z), s = sin(aShape.z);
   mat2 turn = mat2(c, s, -s, c);
-  vec3 p = aCorner * vec3(aPlace.w, aShape.x, aShape.y);
+  /* Ten and more: a block with a flat roof, whose walls go all the way up. */
+  bool level = aShape.w > 9.5;
+  int kind = int(aShape.w + .5) % 10;
+  vec3 size = vec3(aPlace.w, aShape.x, aShape.y);
+  vec3 corner = aCorner;
+  if (level) corner.z = min(corner.z, EAVE) / EAVE;
+  vec3 p = corner * size;
+  bool roof = aSide.z > .1;
+  vWall = vec3(abs(aSide.x) > .5 ? p.y : p.x, p.z, roof ? 0. : 1.);
   p.xy = turn * p.xy;
   vWorld = aPlace.xyz + p;
-  vNormal = vec3(turn * aSide.xy, aSide.z);
-  int kind = int(aShape.w);
-  vColor = aSide.z > .5 ? ROOFS[kind] : WALLS[kind];
-  vUp = aCorner.z * aShape.y;
+  vec3 n = level && roof ? vec3(0., 0., 1.) : normalize(aSide / size);
+  vNormal = vec3(turn * n.xy, n.z);
+  vColor = roof ? ROOFS[kind] : WALLS[kind];
+  vUp = p.z;
   gl_Position = uView * vec4(vWorld, 1.);
 }`
 
@@ -181,9 +209,51 @@ in vec3 vWorld;
 in vec3 vNormal;
 in vec3 vColor;
 in float vUp;
+in vec3 vWall;
 out vec4 outColor;
 ${LIGHT}
-void main() { outColor = vec4(haze(lit(vColor, normalize(vNormal), vUp * 3.), vWorld), 1.); }`
+void main() {
+  /* Windows, once they are large enough on the screen to be windows and not noise. */
+  vec2 cell = vWall.xy / vec2(.0078, .0068);
+  float clear = vWall.z * (1. - smoothstep(.3, .65, fwidth(cell.x) + fwidth(cell.y)));
+  vec2 f = fract(cell);
+  float window = step(.27, f.x) * step(f.x, .73) * step(.3, f.y) * step(f.y, .8);
+  vec3 color = mix(vColor, vec3(.22, .25, .29), window * clear * .85);
+  outColor = vec4(haze(lit(color, normalize(vNormal), vUp * 3.), vWorld), 1.);
+}`
+
+/** Trees: one shape for leaves and one for pines, each turned and shaded in its own way. */
+const TREE_VS = /* glsl */ `
+in vec3 aCorner;
+in vec3 aSide;
+in vec4 aPlace; /* x, y, z, height */
+uniform mat4 uView;
+uniform vec3 uLeaf;
+out vec3 vWorld;
+out vec3 vNormal;
+out vec3 vColor;
+out float vUp;
+void main() {
+  float chance = fract(sin(float(gl_InstanceID) * 12.9898) * 43758.5453);
+  float c = cos(chance * 6.283), s = sin(chance * 6.283);
+  mat2 turn = mat2(c, s, -s, c);
+  vec3 p = aCorner * aPlace.w;
+  p.xy = turn * p.xy;
+  vWorld = aPlace.xyz + p;
+  vNormal = vec3(turn * aSide.xy, aSide.z);
+  vColor = uLeaf * (.78 + .44 * fract(chance * 7.31));
+  vUp = p.z;
+  gl_Position = uView * vec4(vWorld, 1.);
+}`
+
+const TREE_FS = /* glsl */ `
+in vec3 vWorld;
+in vec3 vNormal;
+in vec3 vColor;
+in float vUp;
+out vec4 outColor;
+${LIGHT}
+void main() { outColor = vec4(haze(lit(vColor, normalize(vNormal), vUp * 5.), vWorld), 1.); }`
 
 /** A ribbon that keeps its width on the screen. */
 const ROAD_VS = /* glsl */ `
@@ -301,19 +371,44 @@ function ribbon() {
   return { data: new Float32Array(out), count: route.length * 2 }
 }
 
-/** A box one long each way, standing on the ground: corner and the way each side faces. */
-function box() {
+/** Adds a face of three or four corners: each corner, then the way the face looks. */
+function face(out: number[], normal: number[], corners: number[][]) {
+  for (const i of corners.length === 4 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) out.push(...corners[i], ...normal)
+}
+
+/** A house one long each way: walls up to the eaves, gables, and a roof that reaches a little past them. */
+function house() {
   const out: number[] = []
-  const faces: [number[], number[][]][] = [
-    [[0, 0, 1], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]],
-    [[1, 0, 0], [[1, -1, 0], [1, 1, 0], [1, 1, 1], [1, -1, 1]]],
-    [[-1, 0, 0], [[-1, 1, 0], [-1, -1, 0], [-1, -1, 1], [-1, 1, 1]]],
-    [[0, 1, 0], [[1, 1, 0], [-1, 1, 0], [-1, 1, 1], [1, 1, 1]]],
-    [[0, -1, 0], [[-1, -1, 0], [1, -1, 0], [1, -1, 1], [-1, -1, 1]]],
-  ]
-  for (const [n, c] of faces) for (const i of [0, 1, 2, 0, 2, 3]) out.push(c[i][0] / 2, c[i][1] / 2, c[i][2], ...n)
+  const E = EAVE
+  face(out, [1, 0, 0], [[0.5, -0.5, 0], [0.5, 0.5, 0], [0.5, 0.5, E], [0.5, -0.5, E]])
+  face(out, [-1, 0, 0], [[-0.5, 0.5, 0], [-0.5, -0.5, 0], [-0.5, -0.5, E], [-0.5, 0.5, E]])
+  face(out, [0, 1, 0], [[0.5, 0.5, 0], [-0.5, 0.5, 0], [-0.5, 0.5, E], [0.5, 0.5, E]])
+  face(out, [0, -1, 0], [[-0.5, -0.5, 0], [0.5, -0.5, 0], [0.5, -0.5, E], [-0.5, -0.5, E]])
+  face(out, [1, 0, 0], [[0.5, -0.5, E], [0.5, 0.5, E], [0.5, 0, 1]])
+  face(out, [-1, 0, 0], [[-0.5, 0.5, E], [-0.5, -0.5, E], [-0.5, 0, 1]])
+  const rise = 1 - E
+  const low = E - 0.12 * rise
+  face(out, [0, rise, 0.5], [[-0.54, 0.56, low], [0.54, 0.56, low], [0.54, 0, 1], [-0.54, 0, 1]])
+  face(out, [0, -rise, 0.5], [[0.54, -0.56, low], [-0.54, -0.56, low], [-0.54, 0, 1], [0.54, 0, 1]])
   return new Float32Array(out)
 }
+
+/** A tree one high, from rings of six: the height and the radius of each, from the foot to the tip. */
+function tree(rings: [number, number][]) {
+  const out: number[] = []
+  const at = (i: number, k: number) => [Math.cos((k / 6) * Math.PI * 2) * rings[i][1], Math.sin((k / 6) * Math.PI * 2) * rings[i][1], rings[i][0]]
+  for (let i = 0; i + 1 < rings.length; i++)
+    for (let k = 0; k < 6; k++) {
+      const [a, b, c, d] = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)]
+      const mid = ((k + 0.5) / 6) * Math.PI * 2
+      const lean = (rings[i][1] - rings[i + 1][1]) / Math.max(0.05, rings[i + 1][0] - rings[i][0])
+      const long = Math.hypot(1, lean)
+      face(out, [Math.cos(mid) / long, Math.sin(mid) / long, lean / long], [a, b, c, d])
+    }
+  return new Float32Array(out)
+}
+const LEAVES = tree([[0.08, 0.02], [0.24, 0.3], [0.5, 0.38], [0.76, 0.3], [1, 0.02]])
+const PINE = tree([[0.12, 0.34], [0.55, 0.12], [0.42, 0.27], [1, 0.01]])
 
 /* ------------------------------------------------------------------ the map */
 
@@ -328,6 +423,8 @@ interface Loaded {
   terrain: Drawing
   marks: Drawing
   houses: Drawing
+  leaves: Drawing
+  pines: Drawing
   road: Drawing
   sky: Drawing
   shade: Drawing
@@ -364,15 +461,16 @@ export class TravelMap {
       await quiet()
       try {
         const bytes = (src: string) => fetch(src).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${src}: ${r.status}`))))
-        const [heights, south, north, outer, marks, towns] = await Promise.all([
+        const [heights, south, north, outer, marks, towns, trees] = await Promise.all([
           fetchPicture('/map/heights.webp'),
           fetchPicture(`/map/south${form}.webp`),
           fetchPicture(`/map/north${form}.webp`),
           fetchPicture(`/map/outer${form}.webp`),
           bytes('/map/marks.dat'),
           bytes('/map/towns.dat'),
+          bytes('/map/trees.dat'),
         ])
-        this.parts = this.build(heights, [south, north, outer], marks, towns)
+        this.parts = this.build(heights, [south, north, outer], marks, towns, trees)
         for (const bitmap of [heights, south, north, outer]) bitmap.close()
         stir()
       } catch (error) {
@@ -450,7 +548,7 @@ export class TravelMap {
     if (sharp) gl.texParameterf(gl.TEXTURE_2D, sharp.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(sharp.MAX_TEXTURE_MAX_ANISOTROPY_EXT) as number))
   }
 
-  private build(heights: ImageBitmap, [south, north, outer]: ImageBitmap[], marks: ArrayBuffer, towns: ArrayBuffer): Loaded {
+  private build(heights: ImageBitmap, [south, north, outer]: ImageBitmap[], marks: ArrayBuffer, towns: ArrayBuffer, trees: ArrayBuffer): Loaded {
     const gl = this.gl!
     this.texture(0, heights, true)
     this.texture(1, south)
@@ -496,16 +594,34 @@ export class TravelMap {
       return () => gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0)
     })
 
-    const cube = box()
+    const shell = house()
     const houses = this.drawing(HOUSE_VS, HOUSE_FS, (program) => {
-      this.buffer(cube)
+      this.buffer(shell)
       this.attribute(program, 'aCorner', 3, gl.FLOAT, 24, 0)
       this.attribute(program, 'aSide', 3, gl.FLOAT, 24, 12)
       this.buffer(towns)
       this.attribute(program, 'aPlace', 4, gl.FLOAT, 32, 0, false, 1)
       this.attribute(program, 'aShape', 4, gl.FLOAT, 32, 16, false, 1)
-      return () => gl.drawArraysInstanced(gl.TRIANGLES, 0, cube.length / 6, towns.byteLength / 32)
+      return () => gl.drawArraysInstanced(gl.TRIANGLES, 0, shell.length / 6, towns.byteLength / 32)
     })
+
+    // Pines high up, leaves lower down. The list is shuffled, so a phone takes every other one.
+    const all = new Float32Array(trees)
+    const [leafy, piny]: number[][] = [[], []]
+    for (let i = 0; i < all.length; i += viewport.mobile ? 8 : 4) (all[i + 2] > 2.5 ? piny : leafy).push(all[i], all[i + 1], all[i + 2], all[i + 3])
+    const wood = (shape: Float32Array, places: number[], color: [number, number, number]) =>
+      this.drawing(TREE_VS, TREE_FS, (program) => {
+        this.buffer(shape)
+        this.attribute(program, 'aCorner', 3, gl.FLOAT, 24, 0)
+        this.attribute(program, 'aSide', 3, gl.FLOAT, 24, 12)
+        this.buffer(new Float32Array(places))
+        this.attribute(program, 'aPlace', 4, gl.FLOAT, 16, 0, false, 1)
+        gl.useProgram(program)
+        gl.uniform3f(gl.getUniformLocation(program, 'uLeaf'), ...color)
+        return () => gl.drawArraysInstanced(gl.TRIANGLES, 0, shape.length / 6, places.length / 4)
+      })
+    const leaves = wood(LEAVES, leafy, [0.21, 0.3, 0.15])
+    const pines = wood(PINE, piny, [0.14, 0.23, 0.16])
 
     const line = ribbon()
     const road = this.drawing(ROAD_VS, ROAD_FS, (program) => {
@@ -519,7 +635,7 @@ export class TravelMap {
 
     const sky = this.drawing(SKY_VS, SKY_FS, () => () => gl.drawArrays(gl.TRIANGLES, 0, 3))
     const shade = this.drawing(SKY_VS, SHADE_FS, () => () => gl.drawArrays(gl.TRIANGLES, 0, 3))
-    return { terrain, marks: mark, houses, road, sky, shade }
+    return { terrain, marks: mark, houses, leaves, pines, road, sky, shade }
   }
 
   private use(d: Drawing) {
@@ -573,7 +689,7 @@ export class TravelMap {
     gl.uniform1i(spot('uWide'), xs.length)
     parts.terrain.draw()
 
-    for (const d of [parts.houses, parts.marks]) {
+    for (const d of [parts.houses, parts.leaves, parts.pines, parts.marks]) {
       spot = this.use(d)
       common(spot)
       gl.uniformMatrix4fv(spot('uView'), false, shot.matrix)

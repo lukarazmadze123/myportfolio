@@ -16,7 +16,7 @@ npm install
 npm run dev        # http://localhost:3000
 ```
 
-The first start downloads the two typefaces from Fontshare, so it needs the internet once. Their licence allows hosting them on your own site but not passing them on, which is why they are not in the repository.
+The first start downloads the title typeface, Dachi The Lynx, from typeface.ge, so it needs the internet once. No licence is published for it, so it is not in the repository. **Before publishing the site, get the author's permission for it** (Mariam Chachanidze, or info@typeface.ge). The four Google fonts of the small text are in the repository with their licences.
 
 ## Build it and put it online
 
@@ -115,7 +115,7 @@ Then:
 - The headline is in `src/scenes/Opening.tsx`, the last one in `src/scenes/End.tsx`.
 - What grows on his head, and where, is in `src/gl/collection.ts`. The things are modelled in Blender by `scripts/blender/things.py` and packed by `scripts/build-things.mjs`.
 - The wall and the window come from `scripts/build-wall.mjs`.
-- The road to Gergeti is built from map data by `scripts/build-map.mjs` and `scripts/blender/map.py`, the evening over Tbilisi by `scripts/build-town.mjs` and `scripts/blender/town.py`. The Blender scripts were run with Blender 5.2. The top of each file says what to run and in which order. Downloads and renders lie in `assets-src`, which git ignores.
+- The road to Gergeti is built from map data and satellite pictures by `scripts/build-map.mjs` (with `scripts/sentinel.mjs`) and `scripts/blender/map.py`; its landmarks are modelled in `scripts/blender/marks.py`, and `scripts/blender/cards.py` renders the postcards along the way from the same files. The evening over Tbilisi is built by `scripts/build-town.mjs` and `scripts/blender/town.py`, its people and cars by `scripts/blender/walkers.py`. The Blender scripts were run with Blender 5.2. The top of each file says what to run and in which order. Downloads and renders lie in `assets-src`, which git ignores.
 - `src/content/credits.ts` names every outside source, and `/credits` is built from that file. A new one needs its line there: most of the licences ask for it.
 - After changing a headline, David or a picture, run `npm run stills`: the version without motion and the link previews use pictures of them.
 
@@ -152,9 +152,9 @@ scripts            building the model, the renders and the maps, the stills, che
 - **The dot** is one element. Each scene adds moves to one track (`engine/dot.ts`), and a move starts wherever the last one ended. Nothing can make it teleport.
 - **David** is one geometry. A handful of numbers in `engine/head.ts` decide how much of him is things, lines and marble, where the sun stands and how low it is. The shaders in `gl/shaders` do the rest.
 - **The wall** is a picture in the page. The canvas in front of it only draws what takes light away: the shade, the window, David's shadow. So the words painted on the wall are real text and still lie in his shadow.
-- **The road** is a map of real ground, drawn live in the browser (`gl/map.ts`): heights, land cover and houses from open data, with the light baked in Blender. **Tbilisi** is rendered in Blender and cut along its hills, and the dot goes down between the sky and the town (`gl/dusk.ts`).
+- **The road** is a map of real ground, drawn live in the browser (`gl/map.ts`): heights, land cover, houses and woods from open data, the colour of the ground from the Sentinel-2 satellites, with the light baked in Blender. Postcards of Mtskheta, Ananuri and Gudauri, rendered in Blender from the same ground, come in as the road passes each place. **Tbilisi** is rendered in Blender and cut along its hills, and the dot goes down between the sky and the town (`gl/dusk.ts`). The town lives: windows go dark and light again, the river moves, light runs along the Bridge of Peace, and people walk and cars drive through the streets (`gl/life.ts`).
 - **Text** never fades up. Every world brings its lines from behind an edge in its own manner (`engine/lines.ts`).
-- **At rest** nothing is drawn. The loop only touches the scenes when the scroll, the dot, the window or the light has changed. Whatever else changes a scene has to call `stir()` (`engine/loop.ts`).
+- **At rest** nothing is drawn. The loop only touches the scenes when the scroll, the dot, the window or the light has changed. Whatever else changes a scene has to call `stir()` (`engine/loop.ts`). The one exception is Tbilisi: while it is on screen, it is drawn about 30 times a second, unless the visitor asks for less motion.
 - **Two compositions.** Screens that are taller than wide get their own layout and shorter scenes, not a smaller desktop.
 - **Weak devices** get a lighter model, smaller pictures and fewer pixels, chosen in `gl/quality.ts` and corrected while the site runs. WebGL stops as soon as David is out of sight.
 - **Without motion** (reduced motion, no WebGL, no JavaScript) every scene is a composed picture on a normal page. Nothing is pinned or tied to the scroll.
@@ -166,10 +166,13 @@ Tested in Chrome, on Windows and with emulated phones. It avoids features that S
 | What | Source | Licence |
 | --- | --- | --- |
 | Head of David (KAS2232) | [SMK, Statens Museum for Kunst, on Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti,_Hoved_fra_statuen_af_David,_,_KAS2232,_Statens_Museum_for_Kunst,_3D_model.stl): a 3D scan of a plaster cast after Michelangelo | Public domain |
-| Cabinet Grotesk, Switzer | [Fontshare](https://www.fontshare.com), Indian Type Foundry | ITF Free Font License: hosting on your own site is allowed, redistribution is not |
+| Dachi The Lynx (titles) | Mariam Chachanidze, [typeface.ge](https://typeface.ge/en/font/Dachi+The+Lynx) | All rights reserved; no published licence, ask before publishing |
+| Spicy Rice, Holtwood One SC, Iceberg | [Google Fonts](https://fonts.google.com) | SIL Open Font License 1.1 |
+| Cherry Cream Soda | [Google Fonts](https://fonts.google.com/specimen/Cherry+Cream+Soda) | Apache License 2.0 |
 | Noto Sans Georgian | [Google Fonts](https://fonts.google.com/noto) | SIL Open Font License 1.1 |
 | Heights of Georgia | [Terrain Tiles on AWS Open Data](https://registry.opendata.aws/terrain-tiles/), SRTM courtesy of the U.S. Geological Survey | Open data |
 | Land cover | [ESA WorldCover 10 m 2021](https://esa-worldcover.org) | CC BY 4.0 |
+| Colour of the ground | Copernicus Sentinel-2 Level-2A, from [AWS Open Data](https://registry.opendata.aws/sentinel-2-l2a-cogs/): contains modified Copernicus Sentinel data 2023–2024 | [Free and open](https://sentinel.esa.int/documents/247904/690755/Sentinel_Data_Legal_Notice) |
 | Rivers, streets, houses, the road to Gergeti | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | ODbL |
 | The plaster of the wall | [Poly Haven](https://polyhaven.com) | CC0 |
 | The things on his head, the window, the cake, the blueprint, the icons | Modelled or drawn for this site | |

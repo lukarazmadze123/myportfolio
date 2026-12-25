@@ -37,6 +37,7 @@
   text-decoration-color: currentColor;
 }
 .lists a {
+  font-family: var(--ui);
   display: block;
   width: fit-content;
   padding-block: 4px;
@@ -46,6 +47,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 28px;
+  font-family: var(--detail);
   font-size: var(--small);
 }
 .last a {

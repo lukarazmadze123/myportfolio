@@ -82,7 +82,7 @@ export function Disciplines() {
           ease: ease.linear,
           path: (t) => orbit(start + t * TURN * 0.94, lerp(R, R * 1.1, Math.sin(Math.PI * t)), lerp(0.14, 0.02, t), size),
         },
-        // One seat among the fruit is free.
+        // One seat among the things is free.
         { scene: 'disciplines', from: LEAVE.from + 0.08, to: LEAVE.to, pose: seated, ease: ease.inOutSine, arc: 0.2 },
         { scene: 'disciplines', from: 1.2 + LATER, to: 1.36 + LATER, pose: () => orbit(back, R * 1.1, 0.12, size), ease: ease.inOutSine, arc: mobile ? 0.2 : 0.16 },
         {
@@ -106,7 +106,7 @@ export function Disciplines() {
       const stand = mobile ? behindSill : standing
       return [
         { scene: 'disciplines', from: 0.18, to: 0.42, set: { rim: 0 } },
-        // He steps back a little: the town on his hair needs room above him.
+        // He steps back a little: the things on his hair need room above him.
         { scene: 'disciplines', from: 0.12, to: 0.56, set: mobile ? behindSill(0.5, 0.7) : standing(0.725, 1.06, CROWN.town), ease: ease.inOutSine },
         { scene: 'disciplines', from: 0.3, to: 0.4, set: { things: 1 }, ease: ease.linear },
         { scene: 'disciplines', from: BREAK.from, to: BREAK.to, set: { breakup: 1 }, ease: ease.linear },

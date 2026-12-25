@@ -5,17 +5,21 @@
  *                                        public/map/heights.webp, public/map/towns.dat and src/content/map.json
  *   blender --background --factory-startup --python scripts/blender/map.py -- assets-src/map public/map
  *   node scripts/build-map.mjs pack      turns the renders into the pictures in public/map/
+ *   blender --background --factory-startup --python scripts/blender/cards.py -- assets-src/map assets-src/cards
+ *   node scripts/build-map.mjs cards     the postcards of the places, into public/map/card-*.webp
  *
  * Sources (cached in assets-src, which git ignores):
  *   heights      Terrain Tiles on AWS Open Data (SRTM and others)
  *   land cover   ESA WorldCover 10 m 2021, CC BY 4.0
+ *   colour of the ground   Copernicus Sentinel-2, summers of 2023 and 2024, see scripts/sentinel.mjs
  *   water, road, houses   (c) OpenStreetMap contributors, ODbL, through Overpass and OSRM
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
+import { satellite } from './sentinel.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const CACHE = path.join(ROOT, 'assets-src/geo')
@@ -187,26 +191,6 @@ const noise = (x, y) => {
 }
 const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1 + 17, y * 2.1 + 5) * 0.3 + noise(x * 4.3 + 3, y * 4.3 + 29) * 0.15
 
-/** Fields: the nearest of a jittered grid of points, and how close the second one is. */
-function field(x, y) {
-  const i = Math.floor(x)
-  const j = Math.floor(y)
-  let first = 9
-  let second = 9
-  let id = 0
-  for (let dj = -1; dj <= 1; dj++)
-    for (let di = -1; di <= 1; di++) {
-      const [a, b] = [i + di, j + dj]
-      const d = Math.hypot(a + hash(a, b) - x, b + hash(a + 77, b - 31) - y)
-      if (d < first) {
-        second = first
-        first = d
-        id = hash(a - 5, b + 13)
-      } else if (d < second) second = d
-    }
-  return { id, edge: second - first }
-}
-
 /* ------------------------------------------------------------------ colour of the ground */
 
 const smooth = (a, b, v) => {
@@ -218,86 +202,33 @@ const blend = (c, to, k) => {
   c[1] += (to[1] - c[1]) * k
   c[2] += (to[2] - c[2]) * k
 }
-const CROPS = [[176, 160, 92], [132, 146, 72], [158, 130, 80], [192, 172, 106], [108, 128, 62], [148, 116, 78], [166, 168, 88]]
-
 /** Cover classes of WorldCover. */
 const TREE = 10
 const SHRUB = 20
 const GRASS = 30
-const CROP = 40
 const BUILT = 50
-const BARE = 60
-const SNOW = 70
 const WATER = 80
 
-function ground(out, cls, x, y, metres, slope) {
-  const big = fbm(x * 1.6, y * 1.6)
-  const fine = noise(x * 28, y * 28)
-  switch (cls) {
-    case TREE: {
-      out[0] = 56; out[1] = 80; out[2] = 44
-      blend(out, [84, 100, 50], smooth(0.45, 0.8, fbm(x * 3.1 + 9, y * 3.1)))
-      blend(out, [40, 60, 36], smooth(0.5, 0.75, fbm(x * 2.2, y * 2.2 + 4)))
-      const crown = noise(x * 34, y * 34)
-      for (let k = 0; k < 3; k++) out[k] *= 0.72 + crown * 0.56
-      break
-    }
-    case SHRUB:
-      out[0] = 106; out[1] = 112; out[2] = 66
-      break
-    case CROP: {
-      const f = field(x * 3.4 + noise(x * 2, y * 2) * 0.6, y * 3.4 + noise(x * 2 + 8, y * 2) * 0.6)
-      const c = CROPS[(f.id * CROPS.length) | 0]
-      out[0] = c[0]; out[1] = c[1]; out[2] = c[2]
-      // Furrows and the hedges between the fields.
-      const furrow = 1 + Math.sin((x * Math.cos(f.id * 6) + y * Math.sin(f.id * 6)) * 160) * 0.045
-      for (let k = 0; k < 3; k++) out[k] *= furrow
-      blend(out, [78, 94, 52], 1 - smooth(0.02, 0.09, f.edge))
-      break
-    }
-    case BUILT: {
-      out[0] = 166; out[1] = 154; out[2] = 141
-      const lot = hash(Math.floor(x * 30), Math.floor(y * 30))
-      if (lot < 0.34) blend(out, [156, 92, 70], 0.85)
-      else if (lot < 0.6) blend(out, [204, 196, 184], 0.8)
-      else if (lot < 0.72) blend(out, [96, 108, 70], 0.8)
-      break
-    }
-    case BARE:
-      out[0] = 152; out[1] = 136; out[2] = 113
-      break
-    case SNOW:
-      out[0] = 236; out[1] = 241; out[2] = 248
-      break
-    case WATER:
-      out[0] = 52; out[1] = 104; out[2] = 112
-      break
-    default: {
-      // Meadows: fresh low down, straw and rust higher up.
-      out[0] = 134; out[1] = 143; out[2] = 77
-      blend(out, [120, 132, 70], smooth(900, 1600, metres))
-      blend(out, [150, 138, 86], smooth(2000, 2600, metres))
-      blend(out, [136, 118, 94], smooth(2600, 3050, metres))
-      blend(out, [166, 150, 92], smooth(0.52, 0.8, big) * 0.6)
-      blend(out, [98, 118, 62], smooth(0.55, 0.8, fbm(x * 1.1 + 40, y * 1.1)) * 0.55)
-    }
-  }
-  if (cls === WATER) return
-  // Steep ground is rock, with its layers.
-  const rocky = smooth(0.66, 1.05, slope + (fine - 0.5) * 0.3)
-  if (rocky > 0) {
-    const layer = noise(x * 2.5, metres / 45)
-    blend(out, [96 + layer * 62, 88 + layer * 56, 80 + layer * 48], rocky * (cls === TREE ? 0.4 : 1))
-  }
-  // High up the ground turns to scree and then to snow, which holds where it is not too steep.
-  blend(out, [126, 114, 102], smooth(2900, 3300, metres) * 0.75)
-  const line = 3330 + (big - 0.5) * 620 + (fine - 0.5) * 160
-  const snow = smooth(line - 90, line + 90, metres) * (1 - smooth(1.05, 1.5, slope) * 0.85)
-  if (snow > 0) blend(out, [236 + fine * 12, 241 + fine * 9, 249 + fine * 5], snow)
-  const shade = 1 + (big - 0.5) * 0.16 + (fine - 0.5) * 0.11
-  out[0] *= shade
-  out[1] *= shade
-  out[2] *= shade
+/** The three sheets share one frame for the satellite's pictures, so that they agree in colour. */
+const WHOLE = SHEETS.find((sheet) => sheet.name === 'outer')
+const FRAME = [...fromKm(WHOLE.x0, WHOLE.y0), ...fromKm(WHOLE.x1, WHOLE.y1)]
+
+const fromSpace = (sheet) =>
+  satellite({
+    cache: path.join(ROOT, 'assets-src/sentinel'),
+    name: sheet.name,
+    width: Math.round((sheet.x1 - sheet.x0) / sheet.pixel),
+    height: Math.round((sheet.y1 - sheet.y0) / sheet.pixel),
+    metres: sheet.pixel * 1000,
+    frame: FRAME,
+    lonLat: (i, j) => fromKm(sheet.x0 + (i + 0.5) * sheet.pixel, sheet.y1 - (j + 0.5) * sheet.pixel),
+  })
+
+/** Seen from space the ground is dim and a little grey: lifted and warmed for a map in a low sun. */
+function toned(out, from, k) {
+  for (let c = 0; c < 3; c++) out[c] = 255 * Math.min(1, (from[k * 3 + c] / 255) ** 0.8 * 1.1)
+  const grey = out[0] * 0.3 + out[1] * 0.59 + out[2] * 0.11
+  for (let c = 0; c < 3; c++) out[c] = grey + (out[c] - grey) * 1.12
 }
 
 /* ------------------------------------------------------------------ water */
@@ -350,7 +281,7 @@ async function waterMask(sheet, width, height, water) {
 
 /* ------------------------------------------------------------------ the sheets */
 
-async function paint(sheet, heightAt, water) {
+async function paint(sheet, heightAt, water, colors) {
   const width = Math.round((sheet.x1 - sheet.x0) / sheet.pixel)
   const height = Math.round((sheet.y1 - sheet.y0) / sheet.pixel)
   const [cover, wet] = await Promise.all([landCover(sheet, width, height), waterMask(sheet, width, height, water)])
@@ -362,23 +293,24 @@ async function paint(sheet, heightAt, water) {
   const rgb = Buffer.alloc(width * height * 3)
   const mask = Buffer.alloc(width * height * 3)
   const c = [0, 0, 0]
-  const step = sheet.pixel * 2000
   for (let j = 0; j < height; j++) {
     const y = sheet.y1 - (j + 0.5) * sheet.pixel
     for (let i = 0; i < width; i++) {
       const k = j * width + i
       const x = sheet.x0 + (i + 0.5) * sheet.pixel
-      const dx = (metres[j * width + Math.min(width - 1, i + 1)] - metres[j * width + Math.max(0, i - 1)]) / step
-      const dy = (metres[Math.min(height - 1, j + 1) * width + i] - metres[Math.max(0, j - 1) * width + i]) / step
       // The borders of the cover classes wander a little, so they do not look like squares.
       const si = Math.min(width - 1, Math.max(0, Math.round(i + (noise(x * 17, y * 17) - 0.5) * 3)))
       const sj = Math.min(height - 1, Math.max(0, Math.round(j + (noise(x * 17 + 31, y * 17) - 0.5) * 3)))
       const cls = cover[sj * width + si] || GRASS
       const open = wet[k] / 255
-      ground(c, cls, x, y, metres[k], Math.hypot(dx, dy))
+      toned(c, colors, k)
+      // A little grain below the size of the satellite's pixels.
+      const grain = 1 + (noise(x * 40, y * 40) - 0.5) * 0.12
+      for (let n = 0; n < 3; n++) c[n] *= grain
+      // Rivers thinner than a pixel are lost from space: they are drawn in again, half over what it saw.
       if (open > 0 && metres[k] < 3200) {
         const reservoir = x > -2 && x < 12 && y > 52 && y < 66
-        blend(c, reservoir ? [58, 142, 142] : [66, 118, 122], open)
+        blend(c, reservoir ? [58, 142, 142] : [66, 118, 122], open * 0.55)
       }
       rgb[k * 3] = Math.max(0, Math.min(255, c[0]))
       rgb[k * 3 + 1] = Math.max(0, Math.min(255, c[1]))
@@ -451,6 +383,60 @@ async function road(heightAt) {
   return points.map(([x, y]) => [+x.toFixed(3), +y.toFixed(3), heightAt(x, y)])
 }
 
+/**
+ * Woods that stand up round the places and beside the road, where the land cover has trees. Each is [x, y, z, height].
+ * They are shuffled, so that a phone can draw every other one and still have them everywhere.
+ */
+async function woods(meshHeight, route) {
+  const places = PLACES.filter((p) => p.name !== 'Tbilisi').map((p) => toKm(p.lon, p.lat))
+  const sites = Object.values(SITES).map(([lon, lat]) => toKm(lon, lat))
+  const cell = (x, y) => `${Math.floor(x / 0.5)},${Math.floor(y / 0.5)}`
+  // The road as dense points, sorted into squares of half a kilometre.
+  const road = new Map()
+  for (let i = 1; i < route.length; i++) {
+    const [ax, ay] = route[i - 1]
+    const [bx, by] = route[i]
+    const steps = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.03)
+    for (let k = 0; k < steps; k++) {
+      const p = [ax + ((bx - ax) * k) / steps, ay + ((by - ay) * k) / steps]
+      const key = cell(p[0], p[1])
+      if (!road.has(key)) road.set(key, [])
+      road.get(key).push(p)
+    }
+  }
+  const toRoad = (x, y) => {
+    let near = 9
+    for (let dx = -1; dx <= 1; dx++)
+      for (let dy = -1; dy <= 1; dy++) for (const [px, py] of road.get(cell(x + dx * 0.5, y + dy * 0.5)) ?? []) near = Math.min(near, Math.hypot(px - x, py - y))
+    return near
+  }
+  const out = []
+  const STEP = 0.045
+  for (const sheet of SHEETS.filter((s) => s.name !== 'outer')) {
+    const width = Math.round((sheet.x1 - sheet.x0) / sheet.pixel)
+    const height = Math.round((sheet.y1 - sheet.y0) / sheet.pixel)
+    const cover = await landCover(sheet, width, height)
+    // The two sheets overlap: each takes its side of the 59th kilometre.
+    const [from, to] = sheet.name === 'south' ? [sheet.y0, 59] : [59, sheet.y1]
+    for (let j = 0; from + j * STEP < to; j++)
+      for (let i = 0; sheet.x0 + i * STEP < sheet.x1; i++) {
+        const x = sheet.x0 + (i + hash(i, j)) * STEP
+        const y = from + (j + hash(i + 91, j + 7)) * STEP
+        const at = Math.floor((sheet.y1 - y) / sheet.pixel) * width + Math.floor((x - sheet.x0) / sheet.pixel)
+        if (cover[at] !== TREE) continue
+        // Thick round the places, thinner along the road.
+        const chance = hash(i * 7, j * 13)
+        const stays = places.some(([px, py]) => Math.hypot(x - px, y - py) < 2.5) ? chance < 0.75 : chance < 0.4 && toRoad(x, y) < 0.45
+        if (!stays || toRoad(x, y) < 0.035 || sites.some(([px, py]) => Math.hypot(x - px, y - py) < 0.45)) continue
+        out.push([x, y, meshHeight(x, y) - 0.003, 0.019 + hash(i + 5, j + 3) * 0.014])
+      }
+  }
+  const order = (tree) => hash(Math.round(tree[0] * 1000), Math.round(tree[1] * 1000))
+  out.sort((a, b) => order(a) - order(b))
+  console.log(`woods: ${out.length} trees`)
+  return out
+}
+
 async function houses(meshHeight) {
   const list = []
   for (const town of TOWNS) {
@@ -480,9 +466,13 @@ async function houses(meshHeight) {
     }
     found.sort((a, b) => b.area - a.area)
     for (const h of found.slice(0, town.most)) {
-      // Larger than life, so they can be seen at all from this height.
-      const tall = Math.min(24, h.levels) * 0.0032 * 3.2
-      list.push([h.x, h.y, meshHeight(h.x, h.y), Math.min(0.12, h.w * 1.35), Math.min(0.12, h.d * 1.35), tall, h.angle, h.kind < 0.42 ? 0 : h.kind < 0.56 ? 1 : h.kind < 0.82 ? 2 : h.kind < 0.93 ? 3 : 4])
+      // Larger than life, so they can be seen at all from this height, and as wide for their height as houses are.
+      const levels = Math.min(24, h.levels)
+      // Blocks of flats have flat roofs, which the number says with a 10 in front; houses have gables.
+      const flat = levels > 5
+      const side = (km) => Math.min(0.12, Math.max(0.022, km * 2.4))
+      const color = h.kind < 0.42 ? 0 : h.kind < 0.56 ? 1 : h.kind < 0.82 ? 2 : h.kind < 0.93 ? 3 : 4
+      list.push([h.x, h.y, meshHeight(h.x, h.y), side(h.w), side(h.d), levels * 0.0068 * (flat ? 1 : 1.45), h.angle, flat ? color + 10 : color])
     }
     console.log(`${town.name}: ${Math.min(found.length, town.most)} of ${found.length} houses`)
   }
@@ -547,8 +537,11 @@ async function data() {
     '[out:json][timeout:120];(way["natural"="water"](41.4,43.9,43.1,45.5);relation["natural"="water"](41.4,43.9,43.1,45.5);way["waterway"="river"](41.4,43.9,43.1,45.5););out geom;',
   )
   const info = { exag: EXAG, sheets: {} }
+  // The colour from space first for the sheet that covers the most.
+  const colors = {}
+  for (const sheet of [...SHEETS].sort((a, b) => b.pixel - a.pixel)) colors[sheet.name] = await fromSpace(sheet)
   for (const sheet of SHEETS) {
-    const [picture, mesh] = await Promise.all([paint(sheet, heightAt, water), relief(sheet, heightAt)])
+    const [picture, mesh] = await Promise.all([paint(sheet, heightAt, water, colors[sheet.name]), relief(sheet, heightAt)])
     info.sheets[sheet.name] = { x0: sheet.x0, x1: sheet.x1, y0: sheet.y0, y1: sheet.y1, ...picture, mesh }
   }
 
@@ -565,6 +558,7 @@ async function data() {
   const towns = await houses(meshHeight)
   await writeFile(path.join(OUT, 'towns.dat'), Buffer.from(Float32Array.from(towns.flat()).buffer))
   const route = await road(meshHeight)
+  await writeFile(path.join(OUT, 'trees.dat'), Buffer.from(Float32Array.from((await woods(meshHeight, route)).flat()).buffer))
   const bounds = Object.fromEntries(Object.entries(info.sheets).map(([name, s]) => [name, [s.x0, s.y0, s.x1, s.y1]]))
   await writeFile(path.join(ROOT, 'src/content/map.json'), JSON.stringify({ exag: EXAG, xs: XS, ys: YS, sheets: bounds, places, sites, route }) + '\n')
   await writeFile(path.join(WORK, 'info.json'), JSON.stringify({ ...info, places, sites, towns, route }) + '\n')
@@ -597,6 +591,8 @@ async function pack() {
     for (const [suffix, size] of sizes) {
       const out = await sharp(data, raw)
         .resize(Math.min(width, size))
+        // The satellite's detail is soft: a little sharpening brings out fields, gullies and roofs.
+        .sharpen({ sigma: 0.5, m1: 0.3, m2: 1.2 })
         .webp({ quality: suffix ? 76 : 80, smartSubsample: true, effort: 6 })
         .toFile(path.join(OUT, `${name}${suffix}.webp`))
       report.push(`${name}${suffix} ${out.width}x${out.height} ${Math.round(out.size / 1024)} KB`)
@@ -605,7 +601,18 @@ async function pack() {
   console.log(report.join(', '))
 }
 
+/** The postcards are shown about 300 px wide: twice that for sharp screens, and a little to spare. */
+async function cards() {
+  const from = path.join(ROOT, 'assets-src/cards')
+  for (const file of (await readdir(from)).filter((name) => name.endsWith('.png'))) {
+    const name = `card-${path.basename(file, '.png')}.webp`
+    const { size } = await sharp(path.join(from, file)).resize(720).webp({ quality: 80, smartSubsample: true, effort: 6 }).toFile(path.join(OUT, name))
+    console.log(name, Math.round(size / 1024), 'KB')
+  }
+}
+
 const step = process.argv[2]
 if (step === 'data') await data()
 else if (step === 'pack') await pack()
-else console.log('Usage: node scripts/build-map.mjs data | pack')
+else if (step === 'cards') await cards()
+else console.log('Usage: node scripts/build-map.mjs data | pack | cards')

@@ -44,6 +44,7 @@
   gap: 4px 24px;
   padding-block: 12px;
   border-top: 1px solid rgb(238 240 232 / 0.22);
+  font-family: var(--detail);
   font-size: var(--small);
   line-height: 1.45;
 }
@@ -52,6 +53,7 @@
   overflow-wrap: anywhere;
 }
 .what {
+  font-family: var(--label);
   font-weight: 500;
 }
 .credits a:not(:global(.button)) {

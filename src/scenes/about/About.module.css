@@ -33,6 +33,8 @@
   inset: 0 0 auto;
   height: 88px;
   background: linear-gradient(var(--night) 48px, transparent);
+  /* A layer of its own, or its first fade makes the browser build a shader and the scroll stumbles. */
+  will-change: opacity;
 }
 :global(html:not(.motion)) .band {
   display: none;
@@ -49,9 +51,9 @@
 .title {
   position: relative;
   height: 1em;
-  font-size: min(6.5vw, 14svh);
+  /* The first half, 6.1 letters' heights wide, has to end before the tower. */
+  font-size: min(6.5vw, 14svh, (var(--tower, 40vw) - var(--margin)) / 6.45);
   line-height: 1;
-  letter-spacing: -0.02em;
 }
 .title span {
   position: absolute;
@@ -77,7 +79,7 @@
   }
   .title {
     height: auto;
-    font-size: min(14.4vw, 8.6svh);
+    font-size: min((100vw - 2 * var(--margin)) / 7.2, 8.6svh);
     line-height: 0.96;
   }
   .title span {
@@ -102,7 +104,7 @@
   }
   /* The tower stands below the sentence here, so the sentence needs no gap for it. */
   .title span:last-child {
-    left: calc(var(--margin) + 5.2em);
+    left: calc(var(--margin) + 6.4em);
   }
   .copy {
     margin-top: 0.8em;

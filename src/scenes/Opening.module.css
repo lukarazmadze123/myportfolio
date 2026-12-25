@@ -21,7 +21,8 @@
 
 /* Painted on the wall by a signwriter: the plaster goes on under the letters. */
 .headline {
-  --size: min(8.7vw, 16.2svh);
+  /* Its longest line, 6.6 letters' heights wide, ends before his hair. */
+  --size: min(7.5vw, 14svh);
   --left: var(--margin);
   --top: calc(72px + 7svh);
   position: absolute;
@@ -29,7 +30,6 @@
   left: var(--left);
   font-size: var(--size);
   line-height: 0.95;
-  letter-spacing: -0.022em;
   white-space: nowrap;
 }
 /* Ready to move before the first scroll asks for it. */
@@ -63,12 +63,12 @@
   --row: 2;
 }
 
-/* The place the dot belongs to: the period of Cabinet Grotesk, measured from the font. */
+/* The place the dot belongs to: the period of Dachi The Lynx, measured from the font at the size it is set. */
 .period {
   display: inline-block;
-  width: 0.132em;
-  height: 0.132em;
-  margin-left: 0.045em;
+  width: 0.175em;
+  height: 0.175em;
+  margin-left: 0.044em;
   vertical-align: 0;
   border-radius: 50%;
 }
@@ -128,7 +128,7 @@
   .headline {
     /* Smaller on short phones, so there is room for his face under it. Not a media query: the height
        that those ask for changes while the toolbars fold away, and the sentence would jump. */
-    --size: min(16.6vw, 11.4svh);
+    --size: min((100vw - 2 * var(--margin)) / 6.65, 9.2svh);
     --top: clamp(70px, 9svh + 6px, 84px);
     line-height: 0.96;
   }
@@ -157,7 +157,7 @@
 /* A phone on its side: hardly any height, so everything sits closer together. */
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
   .headline {
-    --size: min(9.4vw, 17svh);
+    --size: min(8vw, 14.5svh);
     --top: 60px;
   }
   .foot {

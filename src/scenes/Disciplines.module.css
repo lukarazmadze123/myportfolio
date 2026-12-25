@@ -36,9 +36,10 @@
 }
 .mask {
   overflow: clip;
-  /* Room for descenders inside the mask, without moving the lines apart. */
-  padding-bottom: 0.2em;
-  margin-bottom: -0.2em;
+  /* A little room below the letters, without moving the lines apart. Not more: the next line waits just under,
+     and the tops of the tall capitals of Dachi would show. */
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
 }
 .mask > span {
   display: block;
@@ -60,7 +61,8 @@
 
 @media (max-aspect-ratio: 1/1) {
   .text {
-    --size: min(10.1vw, 5.6svh, 60px);
+    /* The longest title, 9.4 letters' heights wide, stays on one line between the margins. */
+    --size: min((100vw - 2 * var(--margin)) / 9.5, 5.6svh, 60px);
     top: auto;
     bottom: var(--bars);
     right: var(--margin);
