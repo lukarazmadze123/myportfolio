@@ -3,7 +3,11 @@ import { viewport } from '@/engine/viewport'
 
 export interface Quality {
   model: string
-  /** Real size of the file, so the loader is right even behind a compressing server. */
+  /** The pictures of the stone: its colour, its surface and its relief. */
+  maps: { color: string; surface: string; detail: string }
+  /** Cuts every face of the model into four, for a round outline. See shape.ts. */
+  round: boolean
+  /** Real size of these files together, so the loader is right even behind a compressing server. */
   bytes: number
   shadow: number
   /** How many things he is made of, and how large their pictures are. */
@@ -28,13 +32,22 @@ export function pickSharpness() {
   return Math.min(dpr, 1.75, Math.max(0.8, budget))
 }
 
+/** The stone is the same everywhere, only its relief comes in two sizes. */
+function stone(detail: 'bust-detail.avif' | 'bust-detail-small.avif') {
+  return {
+    model: '/models/bust.glb',
+    maps: { color: '/textures/bust-color.avif', surface: '/textures/bust-surface.avif', detail: `/textures/${detail}` },
+    bytes: sizes['bust.glb'] + sizes['bust-color.avif'] + sizes['bust-surface.avif'] + sizes[detail],
+  }
+}
+
 export function pickQuality(): Quality {
   const weak = isWeak()
   if (viewport.mobile || viewport.touch) {
-    return { model: '/models/david-lite.glb', bytes: sizes['david-lite.glb'], shadow: weak ? 1024 : 1536, things: weak ? 230 : 300, pictures: '/textures/things-small.webp' }
+    return { ...stone('bust-detail-small.avif'), round: false, shadow: weak ? 1024 : 1536, things: weak ? 280 : 360, pictures: '/textures/things-small.webp' }
   }
   if (weak) {
-    return { model: '/models/david-lite.glb', bytes: sizes['david-lite.glb'], shadow: 1536, things: 380, pictures: '/textures/things-small.webp' }
+    return { ...stone('bust-detail-small.avif'), round: false, shadow: 1536, things: 460, pictures: '/textures/things-small.webp' }
   }
-  return { model: '/models/david.glb', bytes: sizes['david.glb'], shadow: 2048, things: 460, pictures: '/textures/things.webp' }
+  return { ...stone('bust-detail.avif'), round: true, shadow: 2048, things: 560, pictures: '/textures/things.webp' }
 }

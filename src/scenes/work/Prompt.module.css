@@ -41,7 +41,8 @@
 .row {
   position: relative;
   display: grid;
-  grid-template-columns: 8em 1fr;
+  /* Wide enough for "Output format" on one line. */
+  grid-template-columns: 9em 1fr;
   gap: 1.2em;
   align-items: baseline;
   padding-block: 0.95em 1.1em;
@@ -60,7 +61,7 @@
 .row dt {
   font-family: var(--display);
   font-weight: 600;
-  font-size: 1.32em;
+  font-size: 1.2em;
   line-height: 1.1;
   opacity: var(--name, 1);
 }
@@ -177,7 +178,7 @@
     top: 34svh;
   }
   .row {
-    grid-template-columns: 7em 1fr;
+    grid-template-columns: 9em 1fr;
     gap: 1em;
     padding-block: 0.55em 0.65em;
     font-size: 14.5px;

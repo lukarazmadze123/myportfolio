@@ -30,7 +30,7 @@ export interface SceneOptions {
   build?: (ctx: SceneContext) => void | (() => void)
   /** The dot's moves while this scene is on. */
   moves?: (ctx: Omit<SceneContext, 'tl'>) => DotMove[]
-  /** What David does while this scene is on. */
+  /** What the bust does while this scene is on. */
   head?: (mobile: boolean) => HeadCue[]
 }
 

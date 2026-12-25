@@ -36,3 +36,6 @@ Thumbs.db
 /src/fonts/DachiTheLynx.otf
 # Fontshare fonts may be self-hosted but not redistributed
 /src/fonts/*-Variable.woff2
+
+# the bust as it came; the site is built from the copy in assets-src
+/new model/

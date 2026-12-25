@@ -8,7 +8,7 @@ import { pointer } from './pointer'
 import { stage } from './stage'
 import { viewport } from './viewport'
 
-/** Filled in by the canvas: renders David in a given state and returns a PNG. */
+/** Filled in by the canvas: renders the bust in a given state and returns a PNG. */
 export const portrait: { take?: (state: Partial<HeadState>) => string } = {}
 
 /** A handle for the test scripts. Only present in development or with `?debug` in the address. */

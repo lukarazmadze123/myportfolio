@@ -30,7 +30,7 @@
   --margin: clamp(20px, 2.78vw, 56px);
   /* How much the toolbars of a phone may cover at the bottom of a pinned stage. */
   --bars: 0px;
-  /* The parapet at the bottom of a phone. David stands behind it and the words stand on it. */
+  /* The parapet at the bottom of a phone. The bust stands behind it and the words stand on it. */
   --sill: 0px;
   --body: clamp(17px, 1.32vw, 21px);
   --small: clamp(15px, 1.06vw, 17px);
@@ -436,15 +436,15 @@ html:not(.motion) .stop {
 .grounded [data-floor] {
   view-transition-name: floor;
 }
-/* Where the dot rests behind David or the town, they stand in front of it from the start. */
+/* Where the dot rests behind the bust or the town, they stand in front of it from the start. */
 .tucked .canvas {
-  view-transition-name: david;
+  view-transition-name: bust;
 }
 .sunlit [data-town] {
   view-transition-name: town;
 }
 ::view-transition-group(floor),
-::view-transition-group(david),
+::view-transition-group(bust),
 ::view-transition-group(town) {
   z-index: 3;
   animation: none;
@@ -452,12 +452,12 @@ html:not(.motion) .stop {
 ::view-transition-old(floor) {
   animation: leave 0.25s linear both;
 }
-::view-transition-new(david),
+::view-transition-new(bust),
 ::view-transition-new(town) {
   animation: open 0.85s cubic-bezier(0.65, 0, 0.2, 1) both, arrive 0.3s linear both;
 }
 /* Between pages the dot has a long way to go. It flies above everything and slips behind them when it is there. */
-:not(.jumping)::view-transition-group(david),
+:not(.jumping)::view-transition-group(bust),
 :not(.jumping)::view-transition-group(town) {
   animation: overtake 0.85s step-end both;
 }

@@ -24,15 +24,18 @@ Type, by the owner's choice: titles in Dachi The Lynx (typeface.ge), the small t
 
 The owner's next request is done too: the flight to Gergeti is shorter (3.1 screens instead of 5.1, 2.5 on a phone) with rendered postcards of the places on the way, and in Tbilisi cars follow whole streets in their lane while people keep to pavements and footways.
 
+After that the owner replaced the David scan with a lighter model of their own, a marble bust (Poly Haven, CC0): 451 KB to download against 1383 KB on a desktop. Its raw files in `new model/` stay out of git.
+
 ### Rules that stay
 
 - No photographs in the portfolio. Tbilisi and the GeoWay travel map are built in Blender at the highest quality.
-- No Georgian traditional objects or ornaments on David or in the portfolio design: it is a web developer's portfolio. GeoWay Travel (`C:\Users\razma\Desktop\geoway-travel-site`) counts as much as this folder.
+- No Georgian traditional objects or ornaments on the bust or in the portfolio design: it is a web developer's portfolio. GeoWay Travel (`C:\Users\razma\Desktop\geoway-travel-site`) counts as much as this folder.
 - Commit, push or deploy only when asked.
 - The Resend key lives only in each project's `.env.local`. Never print or commit it. Do not send more test mails.
 
 ### Where the pictures come from
 
+- Bust: Blender on `scripts/blender/bust.py` (`assets-src/marble_bust_01` into `assets-src/bust`, always with `--disable-autoexec`; the command is at the top of the file), then `npm run model`. The landmarks `FACE`, the places of the things (`collection.ts`) and the framing (`FOOT`, `CROWN` in `engine/head.ts`) are read off this bust.
 - City: `node scripts/build-town.mjs data`, Blender on `scripts/blender/town.py` and `walkers.py` (into `assets-src/town`), `node scripts/build-town.mjs pack`; then in GeoWay `node scripts/map/dusk.mjs ../portfolio`. Where people walk and cars drive is worked out in `town.py`; `--dry` writes only that again, without rendering.
 - Road map: `node scripts/build-map.mjs data`, Blender on `scripts/blender/map.py -- assets-src/map public/map` (the landmarks are in `marks.py`; `--marks` builds only them), `node scripts/build-map.mjs pack`.
 - Fonts: `scripts/fetch-fonts.mjs` gets Dachi; the Google fonts and their licences are in `src/fonts`.
@@ -43,7 +46,7 @@ The owner's next request is done too: the flight to Gergeti is shorter (3.1 scre
 
 ### Last checks, 25 December
 
-Portfolio: build, typecheck, lint clean; `check-mail` 26, `check-form` 14 and 14, `check-dot` 205/205 and 168/168, `check-nav` 20 and 17, `check-rest` 41/41 and 34/34, `check-size` 6, `check-speed --cpu 3` every scene above 80 fps (150 on a phone), no frame over 41 ms. GeoWay: `npm run lint` (its type check) and build, footer looked at on desktop.
+Portfolio: build, typecheck, lint clean; `check-mail` 26, `check-form` 14 and 14, `check-dot` 205/205 and 169/169, `check-nav` 20 and 17, `check-rest` 41/41 and 34/34, `check-size` 6, `check-speed --cpu 3` every scene at 80 fps or more (140 on a phone); single desktop frames of 60 to 80 ms as the words fly in the prompt scene (the same before the bust), at most 33 ms on a phone. GeoWay: `npm run lint` (its type check) and build, footer looked at on desktop.
 
 ### Open for the owner
 

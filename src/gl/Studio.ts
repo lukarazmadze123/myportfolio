@@ -3,6 +3,7 @@ import { FOV } from '@/engine/head'
 import { PEN } from '@/engine/roles'
 import { meet } from './meet'
 import type { Quality } from './quality'
+import type { Maps } from './shape'
 import { cageFragment, cageVertex } from './shaders/cage'
 import { depthFragment, depthVertex, lampFragment, marbleFragment, marbleVertex } from './shaders/marble'
 import { castFragment, castVertex, softenFragment, softenVertex, wallFragment, wallVertex } from './shaders/wall'
@@ -29,7 +30,7 @@ export function sheet() {
 }
 
 /**
- * Light, camera, wall and materials: everything the portrait needs besides David himself.
+ * Light, camera, wall and materials: everything the portrait needs besides the bust itself.
  * It is set up first, so the graphics card compiles the shaders while he is still being downloaded.
  */
 export class Studio {
@@ -96,6 +97,9 @@ export class Studio {
         uEye: this.eye,
         uRimColor: { value: BRICK },
         uRim: { value: 0 },
+        uColor: { value: null },
+        uSurface: { value: null },
+        uDetail: { value: null },
         uBreak: this.breakup,
         uFill: this.fill,
         uGone: this.gone,
@@ -154,6 +158,25 @@ export class Studio {
         uWidth: { value: 1 },
       },
     })
+  }
+
+  /** The pictures of the stone, once they have arrived with his shape. */
+  dress({ color, surface, detail }: Maps) {
+    const picture = (bitmap: ImageBitmap, colorSpace: THREE.ColorSpace) => {
+      const texture = new THREE.Texture(bitmap)
+      texture.colorSpace = colorSpace
+      // Their rows are counted from the top, like the model counts them.
+      texture.flipY = false
+      texture.generateMipmaps = true
+      texture.minFilter = THREE.LinearMipmapLinearFilter
+      texture.anisotropy = 8
+      texture.needsUpdate = true
+      return texture
+    }
+    const { uniforms } = this.marble
+    uniforms.uColor.value = picture(color, THREE.SRGBColorSpace)
+    uniforms.uSurface.value = picture(surface, THREE.NoColorSpace)
+    uniforms.uDetail.value = picture(detail, THREE.NoColorSpace)
   }
 
   /** The window that the sun comes through, and the pictures of the things. */
@@ -225,6 +248,7 @@ export class Studio {
     for (const target of [this.shadowTarget, this.castTarget, this.softTarget]) target.dispose()
     ;(this.light.uWindow.value as THREE.Texture | null)?.dispose()
     this.pictures?.dispose()
+    for (const name of ['uColor', 'uSurface', 'uDetail']) (this.marble.uniforms[name].value as THREE.Texture | null)?.dispose()
     for (const material of this.materials) material.dispose()
   }
 }

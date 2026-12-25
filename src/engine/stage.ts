@@ -2,7 +2,7 @@ import { director } from './director'
 import { resolveScene } from './scenes'
 
 /**
- * David is on for the first two scenes. Then the worlds cover him and WebGL rests,
+ * The bust is on for the first two scenes. Then the worlds cover him and WebGL rests,
  * until the brick gathers itself at the end and gives the wall free again.
  */
 export const stage = {

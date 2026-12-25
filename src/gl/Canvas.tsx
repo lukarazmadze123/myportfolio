@@ -36,6 +36,7 @@ function Renderer({ quality, onReady }: { quality: Quality; onReady: () => void 
       const compiled = studio.compile(gl)
       const [parts] = await Promise.all([loadHead(quality, (p) => loading.set('model', p)), studio.load()])
       await breathe()
+      studio.dress(parts.maps)
       await spots.bake(parts.surface)
       const shape = await buildShape(parts, quality.things)
       if (!alive) return

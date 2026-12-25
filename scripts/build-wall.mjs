@@ -1,5 +1,5 @@
 /**
- * Makes the wall David stands in front of:
+ * Makes the wall the bust stands in front of:
  *
  *   public/textures/wall.webp      painted plaster in the sun, a tile that repeats without a seam
  *   public/textures/window.webp    what a large studio window lets through: white is light, black is its frame

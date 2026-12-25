@@ -18,7 +18,7 @@ const STOREY = 1.5
 /** Height to width of one bay, from scripts/build-wall.mjs. */
 const BAY = 1.33
 
-/** David in front of his wall: as stone, as things and as lines, and how the light falls on both. */
+/** The bust in front of its wall: as stone, as things and as lines, and how the light falls on both. */
 export class Head {
   readonly scene = new THREE.Scene()
 
@@ -42,7 +42,7 @@ export class Head {
   ) {
     const { marble, pen, depthOnly, lampView, wall, cast } = studio
 
-    // The same stone in an eighth of the triangles, for passes nobody sees up close.
+    // The same stone in the artist's own faces, for passes nobody sees up close.
     const plain = new THREE.BufferGeometry()
     for (const [name, attribute] of Object.entries(shape.surface.attributes)) plain.setAttribute(name, attribute)
     plain.setIndex(new THREE.BufferAttribute(shape.sketch, 1))
@@ -196,13 +196,13 @@ export class Head {
       from.set((dot.pose.x - centre.x) / unit, -(dot.pose.y - centre.y) / unit, 1.25)
     } else from.set(sx, sy, 1).multiplyScalar(SUN)
 
-    // The cone is just wide enough for him.
-    const reach = 1.12
-    const aim = new THREE.Vector3(0, -0.24, 0)
+    // The cone is just wide enough for him, down to where the screen cuts him off.
+    const reach = 1.35
+    const aim = new THREE.Vector3(0, -0.32, -0.2)
     const away = from.distanceTo(aim)
     lamp.fov = Math.min(110, (Math.asin(Math.min(0.82, reach / away)) * 360) / Math.PI)
-    lamp.near = Math.max(0.18, away - 1.35)
-    lamp.far = away + 1.35
+    lamp.near = Math.max(0.18, away - 1.6)
+    lamp.far = away + 1.9
     lamp.updateProjectionMatrix()
     lamp.position.copy(from)
     lamp.lookAt(aim)

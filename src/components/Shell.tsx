@@ -43,7 +43,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   const [turn, setTurn] = useState({ path, count: 0 })
   if (turn.path !== path) setTurn({ path, count: turn.count + 1 })
   const [canvas, setCanvas] = useState(false)
-  /** The story was stopped because David cannot be drawn on this machine. */
+  /** The story was stopped because the bust cannot be drawn on this machine. */
   const [stopped, setStopped] = useState(false)
   const here = useRef<string | undefined>(undefined)
   const dotRef = useRef<HTMLDivElement>(null)
@@ -85,7 +85,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  // The case studies live without David, so nobody who lands there has to download him.
+  // The case studies live without the bust, so nobody who lands there has to download it.
   useEffect(() => {
     if (viewport.still || !home) return
     let alive = true

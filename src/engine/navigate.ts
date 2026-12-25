@@ -25,7 +25,7 @@ export function cast(on: boolean) {
   const { classList } = document.documentElement
   // The ground: both open as one, or it would cover the text on it.
   classList.toggle('flooded', on && dot.floods)
-  // The disc behind David, the sun behind the town.
+  // The disc behind the bust, the sun behind the town.
   classList.toggle('tucked', on && !dot.pose.front && headIsOn())
   classList.toggle('sunlit', on && director.current()?.id === 'about')
 }

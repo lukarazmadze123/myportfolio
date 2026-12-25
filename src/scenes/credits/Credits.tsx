@@ -53,7 +53,7 @@ export function Credits() {
       <header className={css.top}>
         <Heading level="h1">Credits</Heading>
         <p>
-          The map of the road, the evening over Tbilisi and the things in David’s hair are built and rendered in Blender. These are the open
+          The map of the road, the evening over Tbilisi and the things on the bust’s head are built and rendered in Blender. These are the open
           data, models and type they are made with.
         </p>
       </header>
@@ -62,7 +62,7 @@ export function Credits() {
         <List items={DATA} />
       </section>
       <section>
-        <Heading level="h2">David and the wall</Heading>
+        <Heading level="h2">The bust and the wall</Heading>
         <List items={MATERIALS} />
       </section>
       <section>

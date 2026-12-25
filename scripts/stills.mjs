@@ -1,7 +1,7 @@
 /**
  * Photographs the site with its own shaders, for places that cannot run it:
  *
- *   opening      David, his shadow and the light on the wall, for the page without motion
+ *   opening      the bust, its shadow and the light on the wall, for the page without motion
  *   disciplines  one head in all three states: things, blueprint, marble
  *   end          the same wall in the evening
  *   map          the map of the road at its last moment, for the page without motion
@@ -12,7 +12,7 @@
  *   npm run dev                        (in another terminal)
  *   npm run stills -- [names] [--url http://localhost:3000]
  *
- * Without a name it takes all of them. Run it after changing the headline, David or a project.
+ * Without a name it takes all of them. Run it after changing the headline, the bust or a project.
  */
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -36,7 +36,7 @@ const canvasOnly = `${quiet} html, body { background: none !important } header, 
 const WIDE = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 }
 const NARROW = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
 const DEVICES = Object.entries({ wide: WIDE, narrow: NARROW })
-/** David himself comes in more shapes, see components/Portrait: a phone while its toolbars are there, and a tablet. */
+/** The bust itself comes in more shapes, see components/Portrait: a phone while its toolbars are there, and a tablet. */
 const SHAPES = [
   ...DEVICES,
   ['short', { ...NARROW, viewport: { width: 390, height: 664 } }],
@@ -90,9 +90,9 @@ const TAKE = {
         const page = await open({ viewport, deviceScaleFactor: 2 })
         await page.evaluate(() => window.__stage.jump(window.__stage.director.at('disciplines', 1.1)))
         await page.waitForTimeout(400)
-        // His neck ends at the lower edge of the picture, as everywhere (`standing` in src/engine/head.ts).
+        // His shoulders end at the lower edge of the picture, as everywhere (`standing` and FOOT in src/engine/head.ts).
         const marble = {
-          ...at, y: 1.004 - at.h * 0.37, yaw: -0.2, pitch: 0.02, roll: 0, sun: 0.86, sky: 1, sx: -0.76, sy: 0.37, dusk: 0, rim: 0, lamp: 0,
+          ...at, y: 1.004 - at.h * 0.55, yaw: -0.2, pitch: 0.02, roll: 0, sun: 0.86, sky: 1, sx: -0.76, sy: 0.37, dusk: 0, rim: 0, lamp: 0,
           breakup: 0, fill: 0, things: 0, leave: 0, settle: 0, shrink: 0, cage: 0, cageOut: 0,
         }
         const things = { ...marble, breakup: 1, things: 1 }

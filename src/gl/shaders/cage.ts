@@ -1,4 +1,4 @@
-import { ENDS, LIGHT, NOISE } from './chunks'
+import { LIGHT, NOISE } from './chunks'
 
 /** Each instance is one edge of the blueprint, drawn like a pen stroke from A to B. */
 export const cageVertex = /* glsl */ `
@@ -9,7 +9,6 @@ in vec3 aNb;
 in float aFill;
 ${NOISE}
 ${LIGHT}
-${ENDS}
 uniform vec2 uView;
 uniform vec3 uEye;
 uniform vec3 uPen;
@@ -45,7 +44,7 @@ void main() {
 
   /* Lines retire as the stone climbs past them. */
   float covered = smoothstep(-.02, .05, uFill * 1.06 - .03 - aFill);
-  vAlpha = step(.001, g) * facing * (.26 + .62 * lit * lit) * (1. - covered) * (1. - uOut) * still(mid);
+  vAlpha = step(.001, g) * facing * (.26 + .62 * lit * lit) * (1. - covered) * (1. - uOut);
   vAcross = position.y * half_;
   gl_Position = vec4(px / (uView * .5), end.z / end.w - .0009, 1.);
 }

@@ -11,7 +11,7 @@ const QUESTION = `
 `
 
 /**
- * Whether this machine can show David at all. The first question wakes the graphics card up, which can take
+ * Whether this machine can show the bust at all. The first question wakes the graphics card up, which can take
  * a third of a second, so a worker asks it and the page stays awake. Only its "no" is checked again here:
  * some browsers have WebGL on the page and not in workers.
  */

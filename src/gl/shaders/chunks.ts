@@ -32,24 +32,19 @@ export const FRONTS = /* glsl */ `
 const float PI = 3.14159265;
 /* The dot circles the head from behind his right ear across the face; the stone follows it. */
 float frontBreak(vec3 p) {
-  float turn = (atan(p.x, p.z) + PI) / (2. * PI);
-  float height = clamp((p.y + 1.28) / 2., 0., 1.);
+  float turn = (atan(p.x, p.z + .2) + PI) / (2. * PI);
+  float height = clamp((p.y + 1.45) / 2.15, 0., 1.);
   return clamp(turn * .62 + (1. - height) * .22 + noise(p * 5.5) * .16, 0., 1.);
 }
 /* Marble rises from the shoulders to the hair. */
 float frontFill(vec3 p) {
-  float height = clamp((p.y + 1.28) / 2., 0., 1.);
+  float height = clamp((p.y + 1.45) / 2.15, 0., 1.);
   return clamp(height * .9 + noise(p * 2.6 + 9.) * .075 + noise(p * 11.) * .025, 0., 1.);
 }
 `
 
-/** The cast is broken below the neck, so he is cut off clean above that. On a wide screen its edge does this before. */
-export const ENDS = /* glsl */ `
-float still(vec3 p) { return smoothstep(-.742, -.722, p.y); }
-`
-
 /** Where the wall stands, counted from the middle of his head. */
-export const WALL = -1.1
+export const WALL = -1.3
 /** How steeply the shadows of level boards fall, because the sun comes in from the side. */
 export const SLANT = 0.2
 

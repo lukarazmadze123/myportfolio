@@ -41,7 +41,7 @@ export interface Project {
 
 /** The way people really write to a model. It asks for this very website, and the prompt scene sorts it. */
 export const REQUEST =
-  'hey can u make me a site for my work, web developer and designer from tbilisi, green wall, david in 3d, one red dot, fast on phones, no template look pls, just the code'
+  'hey can u make me a site for my work, web developer and designer from tbilisi, green wall, marble bust in 3d, one red dot, fast on phones, no template look pls, just the code'
 
 export const projects: Project[] = [
   {

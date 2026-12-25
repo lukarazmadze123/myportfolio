@@ -48,15 +48,15 @@ export const DATA: Credit[] = [
   },
 ]
 
-/** David and the wall he stands in front of. */
+/** The bust and the wall it stands in front of. */
 export const MATERIALS: Credit[] = [
   {
-    what: 'David',
-    title: '3D scan of the plaster cast KAS2232, after Michelangelo',
-    author: 'SMK, National Gallery of Denmark',
-    licence: 'Public domain',
-    licenceUrl: '',
-    source: 'https://commons.wikimedia.org/wiki/File:Michelangelo_Buonarroti,_Hoved_fra_statuen_af_David,_,_KAS2232,_Statens_Museum_for_Kunst,_3D_model.stl',
+    what: 'The bust',
+    title: 'Marble Bust 01',
+    author: 'Rico Cilliers',
+    licence: 'CC0',
+    licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    source: 'https://polyhaven.com/a/marble_bust_01',
   },
   {
     what: 'The wall',

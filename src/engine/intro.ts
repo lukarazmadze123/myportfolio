@@ -5,7 +5,7 @@ import { clamp, damp, ease, lerp } from './math'
 import { loading } from './loading'
 import { viewport } from './viewport'
 
-/** Opening state shared with the canvas: how much of David the light has found. */
+/** Opening state shared with the canvas: how much of the bust the light has found. */
 export const intro = { light: 0, played: false, ring: 0 }
 
 /** Share of the flight that goes up before it comes down. */
@@ -15,8 +15,8 @@ const RING = () => (viewport.mobile ? 34 : 46)
 
 /** Waits where his face is going to be. */
 const waiting = (r: number): Pose => ({
-  x: viewport.w * (viewport.mobile ? 0.6 : 0.77),
-  y: viewport.h * (viewport.mobile ? 0.63 : 0.47),
+  x: viewport.w * (viewport.mobile ? 0.54 : 0.69),
+  y: viewport.h * (viewport.mobile ? 0.56 : 0.4),
   r,
   front: true,
   sx: 1,
@@ -24,7 +24,7 @@ const waiting = (r: number): Pose => ({
   rot: 0,
 })
 
-/** No curtain: the visitor starts in the middle of the story. David lights up when he is ready. */
+/** No curtain: the visitor starts in the middle of the story. The bust lights up when it is ready. */
 export function skipIntro() {
   intro.played = true
   if (intro.light) return
@@ -118,7 +118,7 @@ export function playIntro(headline: HTMLElement, ringElement: HTMLElement) {
     if (!intro.played) dot.override = null
     gsap.set(ringElement, { autoAlpha: 0 })
     gsap.set(word, { clearProps: 'transform' })
-    // Left the page half way through: David is simply there next time.
+    // Left the page half way through: the bust is simply there next time.
     if (released) {
       intro.light = 1
       intro.played = true

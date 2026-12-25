@@ -2,7 +2,7 @@ import { clamp } from './math'
 import { Track, type Cue } from './track'
 import { viewport } from './viewport'
 
-/** Everything the renderer needs to know about David at one moment. */
+/** Everything the renderer needs to know about the bust at one moment. */
 const wide = {
   /** Where the middle of the face sits on screen, 0..1 from the top left. */
   x: 0.785,
@@ -49,28 +49,30 @@ export const head = headTrack.state
 /** Where he stands on the first screen. */
 export const headRest = (mobile: boolean) => (mobile ? narrow : wide)
 
-/** Low enough for the lower edge of the screen to cut his neck, `h` screens tall. */
-const NECK = (h: number) => 1.004 - h * 0.37
+/** How far below the middle of his face the lower edge of the screen cuts him, in shares of his height (two units). */
+export const FOOT = 0.55
+/** Low enough for the lower edge of the screen to cut him through the shoulders, `h` screens tall. */
+const CUT = (h: number) => 1.004 - h * FOOT
 
 /** How far he reaches above the middle of his face, in shares of his height: his hair, and the town of things on it. */
-export const CROWN = { hair: 0.376, town: 0.556 }
+export const CROWN = { hair: 0.356, town: 0.455 }
 /** The links of the header end here, in pixels. */
 export const LINKS = 46
-const tallest = (crown: number) => (1.004 - LINKS / viewport.h) / (0.37 + crown)
+const tallest = (crown: number) => (1.004 - LINKS / viewport.h) / (FOOT + crown)
 
 /** On a wide screen he stands on its lower edge, `h` screens tall or as tall as there is room for under the header. */
 export function standing(x: number, h: number, crown = CROWN.hair) {
   const tall = () => Math.min(h, tallest(crown))
-  return { x, h: tall, y: () => NECK(tall()) }
+  return { x, h: tall, y: () => CUT(tall()) }
 }
 
 /**
  * On a phone he stands behind the parapet, `h` screens tall or as tall as there is room for between it and
  * what is above him. Both in pixels: the height of the parapet, and where the room begins.
  */
-export function behindSill(x: number, h: number, sill = () => viewport.sill, top = () => 66) {
-  const tall = () => Math.min(h, (viewport.h - sill() - top()) / viewport.h / 0.73)
-  return { x, h: tall, y: () => 1.012 - sill() / viewport.h - tall() * 0.37 }
+export function behindSill(x: number, h: number, sill = () => viewport.sill, top = () => 66, crown = CROWN.hair) {
+  const tall = () => Math.min(h, (viewport.h - sill() - top()) / viewport.h / (FOOT + crown - 0.016))
+  return { x, h: tall, y: () => 1.012 - sill() / viewport.h - tall() * FOOT }
 }
 
 /** The box of the headline, and where the ground under him begins. In pixels. */
@@ -81,23 +83,23 @@ export interface Anchor {
 }
 
 /**
- * David belongs to the headline, not to the window: whatever the shape of the screen,
+ * The bust belongs to the headline, not to the window: whatever the shape of the screen,
  * he stands clear of the words and looks at them. On a phone he stands under them, behind the parapet.
  */
 export function anchorHead({ right, bottom, floor }: Anchor) {
   const { w, h, mobile } = viewport
   const rest = headRest(mobile)
   if (mobile) {
-    const unit = Math.min((floor - bottom) / 1.3, w * 0.8)
+    const unit = Math.min((floor - bottom) / 1.65, w * 0.7)
     rest.h = (unit * 2) / h
-    rest.x = 0.6
-    rest.y = (floor - unit * 0.62) / h
+    rest.x = 0.54
+    rest.y = (floor - unit * 0.95) / h
     return
   }
   const unit = Math.min(h * 0.63, w * 0.42, (tallest(CROWN.hair) * h) / 2)
   rest.h = (unit * 2) / h
-  rest.x = clamp((right + unit * 0.78) / w, 0.66, 0.8)
-  rest.y = NECK(rest.h)
+  rest.x = clamp((right + unit * 0.64) / w, 0.62, 0.76)
+  rest.y = CUT(rest.h)
 }
 
 export const FOV = 24

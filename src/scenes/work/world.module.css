@@ -39,8 +39,11 @@
   display: grid;
   place-items: center;
   font-size: clamp(64px, 15vw, 280px);
-  line-height: 0.86;
+  line-height: 0.92;
   text-align: center;
+  /* The dot waits in the middle of the screen: the gap between the two lines has to be there. Dachi's capitals
+     stand high in their lines, so the words come down a little. */
+  padding-top: 0.23em;
 }
 :global(html:not(.motion)) .selected {
   position: static;
@@ -147,7 +150,8 @@
     font-size: clamp(42px, 8.4vw, 72px);
   }
   .long .name {
-    font-size: 42px;
+    /* Short of the document beside it, which begins just left of the middle. */
+    font-size: min(42px, 4.7vw);
   }
   .summary {
     flex: 0 0 100%;

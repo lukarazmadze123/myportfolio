@@ -6,7 +6,7 @@ export interface Pose {
   x: number
   y: number
   r: number
-  /** Above the WebGL canvas and the scenes, or tucked behind David. */
+  /** Above the WebGL canvas and the scenes, or tucked behind the bust. */
   front: boolean
   /** On its way between two pages: above everything, or the town would swallow it. */
   over?: boolean
@@ -140,7 +140,7 @@ class Dot {
       // Unless it is going to be the ground everything stands on.
       const over = t < 0.62 && track.r < viewport.h * 0.3
       if (track.front) return { ...blend(from, track, t, { ease: eases.inOutCubic, arc: 0.12 }), over }
-      // Its place is behind David. It gets there as a dot, slips behind him and only then grows.
+      // Its place is behind the bust. It gets there as a dot, slips behind him and only then grows.
       const ease = (k: number) => eases.inOutCubic(clamp(k / 0.7))
       const easeR = (k: number) => eases.inOutCubic(unlerp(0.5, 1, k))
       return { ...blend(from, track, t, { ease, easeR, arc: 0.12 }), over }

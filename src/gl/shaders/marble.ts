@@ -1,12 +1,11 @@
-import { VEIN_RANGE } from '../spots'
-import { ENDS, LIGHT, NOISE } from './chunks'
+import { LIGHT, NOISE } from './chunks'
 
 export const marbleVertex = /* glsl */ `
 invariant gl_Position;
 in vec3 aSmooth;
 in vec4 aBake;
+in vec4 aTangent;
 in vec2 aFront;
-in vec4 aVein;
 uniform float uBreak;
 uniform float uFill;
 ${LIGHT}
@@ -15,9 +14,10 @@ out vec3 vNormal;
 out vec3 vSmooth;
 out vec3 vShadow;
 out vec3 vObject;
-out vec2 vBake;
+out float vBake;
 out vec2 vFront;
-out vec3 vVein;
+out vec2 vUv;
+out vec4 vTangent;
 
 void main() {
   /* Where the stone has broken off, a dark core is left a little further in, for the things to sit on. */
@@ -29,9 +29,10 @@ void main() {
   vSmooth = normalize(turn * aSmooth);
   vShadow = shadowCoord(world.xyz, vNormal);
   vObject = position;
-  vBake = aBake.rg;
+  vBake = aBake.r;
   vFront = aFront;
-  vVein = aVein.xyz * ${VEIN_RANGE}.;
+  vUv = uv;
+  vTangent = vec4(turn * aTangent.xyz, aTangent.w);
   gl_Position = projectionMatrix * viewMatrix * world;
 }
 `
@@ -40,7 +41,10 @@ export const marbleFragment = /* glsl */ `
 precision highp float;
 ${NOISE}
 ${LIGHT}
-${ENDS}
+/* The pictures of the stone, see scripts/build-model.mjs. */
+uniform sampler2D uColor;
+uniform sampler2D uSurface;
+uniform sampler2D uDetail;
 uniform vec3 uEye;
 uniform vec3 uRimColor;
 uniform float uRim;
@@ -53,9 +57,10 @@ in vec3 vNormal;
 in vec3 vSmooth;
 in vec3 vShadow;
 in vec3 vObject;
-in vec2 vBake;
+in float vBake;
 in vec2 vFront;
-in vec3 vVein;
+in vec2 vUv;
+in vec4 vTangent;
 out vec4 outColor;
 
 /* Written out instead of a loop, because Direct3D warns about comparing depths in one. */
@@ -69,11 +74,6 @@ float shade(vec3 c) {
   return sum / 8.;
 }
 
-float vein(float field, float width) {
-  float d = abs(fract(field) - .5);
-  return 1. - smoothstep(0., width, d);
-}
-
 vec3 film(vec3 x) {
   return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
 }
@@ -85,33 +85,38 @@ void main() {
   bool grown = vFront.y + grain < uFill * 1.06 - .03;
   bool core = !standing && !grown;
   if (core && (uFill > .0001 || vFront.x + grain < uGone * 1.04 - .02)) discard;
-  float there = still(vObject);
-  if (there < .004) discard;
 
-  vec3 N = normalize(vNormal);
+  /* The relief of the chisel work leans the surface this way and that. */
+  vec3 Ng = normalize(vNormal);
+  vec3 T = normalize(vTangent.xyz - Ng * dot(Ng, vTangent.xyz));
+  vec3 B = cross(Ng, T) * vTangent.w;
+  vec2 lean = texture(uDetail, vUv).rg * 2. - 1.;
+  vec3 N = normalize(T * lean.x + B * lean.y + Ng * sqrt(max(1. - dot(lean, lean), 0.)));
   if (!gl_FrontFacing) N = -N;
   vec3 S = normalize(vSmooth);
   vec3 V = normalize(uEye - vWorld);
   vec3 L = normalize(uKey - vWorld);
   vec3 H = normalize(L + V);
-  float ao = vBake.x * vBake.x;
-  float cavity = vBake.y;
+  /* r: how rough, g: how much of the room it sees close by, b: how far the light gets under its skin. */
+  vec3 skin = texture(uSurface, vUv).rgb;
+  float ao = vBake * vBake * mix(.55, 1., skin.g);
+  /* Dust has settled in the chisel marks: where the relief leans towards itself from both sides. */
+  vec2 step_ = max(1.5 / vec2(textureSize(uDetail, 0)), fwidth(vUv));
+  float across = texture(uDetail, vUv + vec2(step_.x, 0.)).r - texture(uDetail, vUv - vec2(step_.x, 0.)).r;
+  float down = texture(uDetail, vUv - vec2(0., step_.y)).g - texture(uDetail, vUv + vec2(0., step_.y)).g;
+  float cavity = clamp(-(across + down) * 2.2, 0., 1.);
 
-  /* Carrara: warm white, cool grey veins, dust that settled in the chisel marks. */
-  float v1 = vein(vVein.x * .5, .05 + .12 * vVein.z) * smoothstep(.40, .62, vVein.z);
-  float v2 = vein(vVein.y * .38 + .2, .05) * smoothstep(.62, .38, vVein.z);
-  float cloud = smoothstep(.30, .70, vVein.z);
-  vec3 stone = mix(vec3(.80, .765, .70), vec3(.70, .685, .655), cloud);
-  stone = mix(stone, vec3(.34, .34, .345), clamp(v1 * .2 + v2 * .16, 0., 1.));
-  stone *= mix(vec3(1.), vec3(.44, .38, .31), smoothstep(.10, .70, cavity));
-  float speck = hash(floor(vObject * 420.));
-  stone *= .955 + .09 * speck;
+  /* Old white marble. Its picture was taken darker and yellower than he stands in this light. */
+  vec3 stone = texture(uColor, vUv).rgb;
+  stone = mix(vec3(dot(stone, vec3(.2126, .7152, .0722))), stone, .72);
+  stone = 1. - pow(1. - stone, vec3(3.1));
+  stone *= mix(vec3(1.), vec3(.50, .43, .35), smoothstep(.10, .70, cavity));
 
   float nl = dot(N, L);
   float sl = dot(S, L);
 
   /* Light walks a little way through marble, red furthest: soft terminator, crisp chisel work. */
-  vec3 wrap = vec3(.17, .145, .12);
+  vec3 wrap = vec3(.17, .145, .12) * (.6 + 1.1 * skin.b);
   vec3 soft = max((vec3(sl) + wrap) / (1. + wrap), 0.);
   vec3 diffuse = mix(vec3(max(nl, 0.)), soft, vec3(.36, .33, .30));
   /* The side that is turned away needs no question to the shadow map. */
@@ -123,10 +128,10 @@ void main() {
   float nh = max(dot(N, H), 0.);
   float nv = max(dot(N, V), .001);
   float fresnel = .04 + .96 * pow(1. - max(dot(V, H), 0.), 5.);
-  float rough = mix(.44, .66, clamp(cavity * 1.6 + speck * .14, 0., 1.));
+  float rough = clamp(.36 + skin.r * .6 + cavity * .2, .34, .8);
   float a2 = pow(rough, 4.);
   float honed = a2 / (3.14159 * pow(nh * nh * (a2 - 1.) + 1., 2.));
-  float p2 = pow(.23 + speck * .05, 4.);
+  float p2 = pow(.24, 4.);
   float polish = p2 / (3.14159 * pow(nh * nh * (p2 - 1.) + 1., 2.));
   float vis = .25 / mix(nv, 1., .45) / mix(max(nl, .05), 1., .45);
 
@@ -144,7 +149,7 @@ void main() {
   /* The disc behind him spills around his outline. It cannot reach the middle of the face. */
   float outline = pow(1. - max(dot(S, V), 0.), 2.4);
   float edge = outline * (.25 + .75 * pow(1. - nv, 1.6));
-  float inner = smoothstep(.34, .16, abs(vObject.x - .02)) * smoothstep(.22, .36, vObject.z) * smoothstep(.36, .2, vObject.y);
+  float inner = smoothstep(.34, .16, abs(vObject.x + .02)) * smoothstep(.16, .3, vObject.z) * smoothstep(.36, .2, vObject.y) * smoothstep(-.8, -.6, vObject.y);
   color += uRimColor * edge * uRim * ao * smoothstep(-.1, .45, .55 - N.z) * (1. - .92 * inner);
 
   if (core) color *= vec3(.24, .17, .13);
@@ -152,26 +157,21 @@ void main() {
   color = film(color * uExposure);
   color = mix(color * 12.92, 1.055 * pow(max(color, vec3(.0031308)), vec3(1. / 2.4)) - .055, step(.0031308, color));
   color += (hash2(gl_FragCoord.xy + 7.) - .5) / 255.;
-  outColor = vec4(clamp(color, 0., 1.) * there, there);
+  outColor = vec4(clamp(color, 0., 1.), 1.);
 }
 `
 
 /** Writes depth only: hides the far side of the drawing and what is behind the face. */
 export const depthVertex = /* glsl */ `
 invariant gl_Position;
-out vec3 vObject;
 void main() {
-  vObject = position;
   gl_Position = projectionMatrix * viewMatrix * (modelMatrix * vec4(position, 1.));
 }
 `
 export const depthFragment = /* glsl */ `
 precision highp float;
-${ENDS}
-in vec3 vObject;
 out vec4 outColor;
 void main() {
-  if (still(vObject) < .5) discard;
   outColor = vec4(0.);
 }
 `
@@ -179,11 +179,8 @@ void main() {
 /** The light's view of him. Only the depth is used. */
 export const lampFragment = /* glsl */ `
 precision highp float;
-${ENDS}
-in vec3 vObject;
 out vec4 outColor;
 void main() {
-  if (still(vObject) < .5) discard;
   outColor = vec4(1.);
 }
 `

@@ -6,63 +6,157 @@ import { PEN } from '@/engine/roles'
 import { seatThings, type Seat } from './collection'
 import type { Quality } from './quality'
 
-/** What David is made of in his three states: stone, things that sit on it, and lines between its vertices. */
+/** What he is made of in his three states: stone, things that sit on it, and lines between its vertices. */
 export interface Shape {
   surface: THREE.BufferGeometry
-  /** The same stone in an eighth of the triangles. */
+  /** The same stone in the faces the artist drew: a quarter of the triangles where the surface is rounded. */
   sketch: Uint32Array
   seats: Seat[]
   cage: THREE.InstancedBufferGeometry
 }
 
-export interface Parts {
-  surface: THREE.BufferGeometry
-  points: Uint32Array
-  cage: Uint32Array
+/** The pictures of the stone, see scripts/build-model.mjs. */
+export interface Maps {
+  color: ImageBitmap
+  surface: ImageBitmap
+  detail: ImageBitmap
 }
 
-export async function loadHead(quality: Quality, progress: (share: number) => void): Promise<Parts> {
-  const response = await fetch(quality.model)
-  if (!response.ok || !response.body) throw new Error(`Could not load ${quality.model}`)
-  const reader = response.body.getReader()
-  const chunks: Uint8Array[] = []
+export interface Parts {
+  surface: THREE.BufferGeometry
+  sketch: Uint32Array
+  /** The edges of the artist's faces, two vertices each. */
+  edges: Uint32Array
+}
+
+export async function loadHead(quality: Quality, progress: (share: number) => void): Promise<Parts & { maps: Maps }> {
   let received = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    chunks.push(value)
-    received += value.length
-    progress(Math.min(1, received / quality.bytes))
+  const get = async (url: string) => {
+    const response = await fetch(url)
+    if (!response.ok || !response.body) throw new Error(`Could not load ${url}`)
+    const reader = response.body.getReader()
+    const chunks: Uint8Array[] = []
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      chunks.push(value)
+      received += value.length
+      progress(Math.min(1, received / quality.bytes))
+    }
+    return new Blob(chunks as BlobPart[], { type: response.headers.get('content-type') ?? '' })
   }
+  // Unpacked beside the page and not in it, or the page would stand still for a moment.
+  const picture = async (url: string) => createImageBitmap(await get(url), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })
+  const [model, color, stone, detail] = await Promise.all([
+    get(quality.model).then((blob) => blob.arrayBuffer()),
+    picture(quality.maps.color),
+    picture(quality.maps.surface),
+    picture(quality.maps.detail),
+  ])
   progress(1)
-  const buffer = await new Blob(chunks as BlobPart[]).arrayBuffer()
   await MeshoptDecoder.ready
-  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buffer, '')
+  const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(model, '')
   await breathe()
-  const meshes: THREE.Mesh[] = []
+  let mesh!: THREE.Mesh
+  let lines!: THREE.LineSegments
   gltf.scene.updateMatrixWorld(true)
   gltf.scene.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh)
+    if ((o as THREE.Mesh).isMesh) mesh = o as THREE.Mesh
+    else if ((o as THREE.LineSegments).isLineSegments) lines = o as THREE.LineSegments
   })
-  const source = meshes[0].geometry
-  const scale = meshes[0].matrixWorld.getMaxScaleOnAxis()
-  const packed = source.getAttribute('position')
-  const positions = new Float32Array(packed.count * 3)
-  for (let i = 0; i < packed.count; i++) {
-    positions[i * 3] = packed.getX(i) * scale
-    positions[i * 3 + 1] = packed.getY(i) * scale
-    positions[i * 3 + 2] = packed.getZ(i) * scale
+  const source = mesh.geometry
+  const scale = mesh.matrixWorld.getMaxScaleOnAxis()
+  /** Unpacked to plain numbers, which the rounding and the things need anyway. */
+  const plain = (name: string, factor = 1) => {
+    const packed = source.getAttribute(name)
+    const out = new Float32Array(packed.count * packed.itemSize)
+    for (let i = 0; i < packed.count; i++) for (let k = 0; k < packed.itemSize; k++) out[i * packed.itemSize + k] = packed.getComponent(i, k) * factor
+    return new THREE.BufferAttribute(out, packed.itemSize)
   }
-  const surface = new THREE.BufferGeometry()
-  surface.setAttribute('position', new THREE.BufferAttribute(positions, 3))
-  surface.setAttribute('normal', source.getAttribute('normal'))
-  // Any other model works too: it just goes without scattering and baked shade.
-  surface.setAttribute('aSmooth', source.getAttribute('_smooth') ?? source.getAttribute('normal'))
-  const bake = source.getAttribute('_bake')
-  surface.setAttribute('aBake', bake ?? new THREE.BufferAttribute(new Uint8Array(packed.count * 4).fill(255).map((v, i) => (i % 4 === 1 ? 0 : v)), 4, true))
-  surface.setIndex(source.index)
-  const indexOf = (mesh?: THREE.Mesh) => Uint32Array.from((mesh ?? meshes[0]).geometry.index!.array)
-  return { surface, points: indexOf(meshes[1]), cage: indexOf(meshes[2] ?? meshes[1]) }
+  const flat = new THREE.BufferGeometry()
+  flat.setAttribute('position', plain('position', scale))
+  flat.setAttribute('normal', plain('normal'))
+  flat.setAttribute('uv', plain('uv'))
+  flat.setAttribute('aTangent', plain('tangent'))
+  flat.setAttribute('aSmooth', plain('_smooth'))
+  flat.setAttribute('aBake', plain('_bake'))
+  flat.setIndex(source.index)
+  const sketch = Uint32Array.from(source.index!.array)
+  const surface = quality.round ? rounded(flat) : flat
+  return { surface, sketch, edges: Uint32Array.from(lines.geometry.index!.array), maps: { color, surface: stone, detail } }
+}
+
+/**
+ * Every face into four, the new points pushed out to where the surface would be if it followed its normals
+ * (Phong tessellation). The outline gets round, and the pictures of the stone stay where they were.
+ * The vertices there were keep their numbers, so the faces and edges of the artist stay valid.
+ */
+function rounded(from: THREE.BufferGeometry) {
+  const position = from.getAttribute('position').array
+  const normal = from.getAttribute('normal').array
+  const index = from.index!.array
+  const count = from.getAttribute('position').count
+
+  // One point of the stone is two on its picture along a seam. Both have to bend the same way, or the stone tears.
+  const first = new Map<string, number>()
+  const weld = new Uint32Array(count)
+  const bend = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) {
+    const key = `${position[i * 3]} ${position[i * 3 + 1]} ${position[i * 3 + 2]}`
+    weld[i] = first.get(key) ?? i
+    if (weld[i] === i) first.set(key, i)
+    for (let k = 0; k < 3; k++) bend[weld[i] * 3 + k] += normal[i * 3 + k]
+  }
+  const unit = (data: ArrayLike<number> & { [i: number]: number }, at: number) => {
+    const l = Math.hypot(data[at], data[at + 1], data[at + 2]) || 1
+    for (let k = 0; k < 3; k++) data[at + k] /= l
+  }
+  for (let i = 0; i < count; i++) if (weld[i] === i) unit(bend, i * 3)
+
+  const made = new Map<number, number>()
+  const ends: number[] = []
+  const middle = (a: number, b: number) => {
+    const key = a < b ? a * count + b : b * count + a
+    let m = made.get(key)
+    if (m === undefined) {
+      made.set(key, (m = count + ends.length / 2))
+      ends.push(a, b)
+    }
+    return m
+  }
+  const faces = new Uint32Array(index.length * 4)
+  for (let i = 0; i < index.length; i += 3) {
+    const [a, b, c] = [index[i], index[i + 1], index[i + 2]]
+    const [ab, bc, ca] = [middle(a, b), middle(b, c), middle(c, a)]
+    faces.set([a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca], i * 4)
+  }
+
+  const total = count + ends.length / 2
+  const to = new THREE.BufferGeometry()
+  for (const [name, { array, itemSize }] of Object.entries(from.attributes)) {
+    const data = new Float32Array(total * itemSize)
+    data.set(array)
+    for (let m = count; m < total; m++) {
+      const [a, b] = [ends[(m - count) * 2], ends[(m - count) * 2 + 1]]
+      for (let k = 0; k < itemSize; k++) data[m * itemSize + k] = (array[a * itemSize + k] + array[b * itemSize + k]) / 2
+      // Directions stay one long. The fourth number of a tangent says which way the picture is turned, both ends agree.
+      if (name === 'normal' || name === 'aSmooth' || name === 'aTangent') unit(data, m * itemSize)
+    }
+    to.setAttribute(name, new THREE.BufferAttribute(data, itemSize))
+  }
+  const points = to.getAttribute('position').array
+  for (let m = count; m < total; m++) {
+    const mid = [points[m * 3], points[m * 3 + 1], points[m * 3 + 2]]
+    const out = [0, 0, 0]
+    for (const end of [ends[(m - count) * 2], ends[(m - count) * 2 + 1]]) {
+      const n = weld[end] * 3
+      const off = (mid[0] - position[end * 3]) * bend[n] + (mid[1] - position[end * 3 + 1]) * bend[n + 1] + (mid[2] - position[end * 3 + 2]) * bend[n + 2]
+      for (let k = 0; k < 3; k++) out[k] += (mid[k] - off * bend[n + k]) / 2
+    }
+    for (let k = 0; k < 3; k++) points[m * 3 + k] = mid[k] + (out[k] - mid[k]) * 0.75
+  }
+  to.setIndex(new THREE.BufferAttribute(faces, 1))
+  return to
 }
 
 /** Needs the surface with its baked spots. Works in small steps, so the page stays awake. */
@@ -71,26 +165,13 @@ export async function buildShape(parts: Parts, things: number): Promise<Shape> {
   await breathe()
   const cage = buildCage(parts)
   await breathe()
-  return { surface: parts.surface, sketch: parts.points, seats, cage }
+  return { surface: parts.surface, sketch: parts.sketch, seats, cage }
 }
 
-function buildCage({ surface, cage }: Parts) {
+function buildCage({ surface, edges }: Parts) {
   const position = surface.getAttribute('position')
   const normal = surface.getAttribute('normal')
   const front = surface.getAttribute('aFront')
-  const seen = new Set<number>()
-  const edges: number[] = []
-  const total = position.count
-  for (let i = 0; i < cage.length; i += 3) {
-    for (let k = 0; k < 3; k++) {
-      const a = Math.min(cage[i + k], cage[i + ((k + 1) % 3)])
-      const b = Math.max(cage[i + k], cage[i + ((k + 1) % 3)])
-      const key = a * total + b
-      if (seen.has(key)) continue
-      seen.add(key)
-      edges.push(a, b)
-    }
-  }
   const count = edges.length / 2
   const pen = new THREE.Vector3(...PEN)
   const data = { aA: new Float32Array(count * 3), aB: new Float32Array(count * 3), aNa: new Float32Array(count * 3), aNb: new Float32Array(count * 3) }

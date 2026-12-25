@@ -21,7 +21,7 @@ const DISCIPLINES = [
   { name: 'Web development', line: 'Fast, scalable and accessible web solutions.', at: 2.5 + LATER },
 ]
 
-/** Heights the blueprint measures, from the scan itself. */
+/** Heights the blueprint measures, from the bust itself. */
 const LEVELS = [
   { id: 'crown', y: FACE.crown },
   { id: 'hairline', y: FACE.hairline },
@@ -102,26 +102,28 @@ export function Disciplines() {
       ]
     },
     head: (mobile) => {
-      // His neck always ends at the lower edge of the screen, or behind the parapet of a phone.
+      // His shoulders always end at the lower edge of the screen, or behind the parapet of a phone.
       const stand = mobile ? behindSill : standing
+      /** The same, with room above him for the town of things on his hair. */
+      const crowned = (x: number, h: number) => (mobile ? behindSill(x, h, undefined, undefined, CROWN.town) : standing(x, h, CROWN.town))
       return [
         { scene: 'disciplines', from: 0.18, to: 0.42, set: { rim: 0 } },
         // He steps back a little: the things on his hair need room above him.
-        { scene: 'disciplines', from: 0.12, to: 0.56, set: mobile ? behindSill(0.5, 0.7) : standing(0.725, 1.06, CROWN.town), ease: ease.inOutSine },
+        { scene: 'disciplines', from: 0.12, to: 0.56, set: crowned(mobile ? 0.5 : 0.725, mobile ? 0.7 : 1.06), ease: ease.inOutSine },
         { scene: 'disciplines', from: 0.3, to: 0.4, set: { things: 1 }, ease: ease.linear },
         { scene: 'disciplines', from: BREAK.from, to: BREAK.to, set: { breakup: 1 }, ease: ease.linear },
         { scene: 'disciplines', from: LEAVE.from, to: LEAVE.to, set: { leave: 1 }, ease: ease.linear },
         { scene: 'disciplines', from: LEAVE.from, to: LEAVE.to, set: { yaw: 0.24 }, ease: ease.inOutSine },
         { scene: 'disciplines', from: SETTLE.from, to: SETTLE.to, set: { settle: 1 }, ease: ease.linear },
-        { scene: 'disciplines', from: 1.3 + LATER, to: 1.6 + LATER, set: { yaw: -0.2, ...(mobile ? stand(0.5, 0.74) : stand(0.7, 1.18)) }, ease: ease.inOutSine },
+        { scene: 'disciplines', from: 1.3 + LATER, to: 1.6 + LATER, set: { yaw: -0.2, ...crowned(mobile ? 0.5 : 0.7, mobile ? 0.74 : 1.18) }, ease: ease.inOutSine },
         // The sun goes down. A drawing needs no other light than its own lines.
         { scene: 'disciplines', from: 1.5 + LATER, to: 1.9 + LATER, set: { sun: 0, sky: 0.42 }, ease: ease.inOutSine },
         { scene: 'disciplines', from: 1.64 + LATER, to: 1.84 + LATER, set: { shrink: 1 }, ease: ease.inOutSine },
         { scene: 'disciplines', from: 1.66 + LATER, to: 2.02 + LATER, set: { cage: 1 }, ease: ease.linear },
-        { scene: 'disciplines', from: 1.62 + LATER, to: 1.96 + LATER, set: { yaw: -Math.PI / 2, pitch: 0, ...(mobile ? stand(0.53, 0.68) : stand(0.7, 1.12)) }, ease: ease.inOutSine },
+        { scene: 'disciplines', from: 1.62 + LATER, to: 1.96 + LATER, set: { yaw: -Math.PI / 2, pitch: 0, ...(mobile ? stand(0.45, 0.64) : stand(0.7, 1.12)) }, ease: ease.inOutSine },
         { scene: 'disciplines', from: 2.46 + LATER, to: 2.98 + LATER, set: { fill: 1 }, ease: ease.linear },
         { scene: 'disciplines', from: 2.5 + LATER, to: 2.75 + LATER, set: { things: 0 }, ease: ease.linear },
-        { scene: 'disciplines', from: 2.48 + LATER, to: 3.05 + LATER, set: { yaw: -0.42, ...(mobile ? stand(0.5, 0.8) : stand(0.69, 1.28)) }, ease: ease.inOutSine },
+        { scene: 'disciplines', from: 2.48 + LATER, to: 3.05 + LATER, set: { yaw: -0.42, ...(mobile ? stand(0.46, 0.8) : stand(0.69, 1.28)) }, ease: ease.inOutSine },
         { scene: 'disciplines', from: 2.5 + LATER, to: 2.8 + LATER, set: { lamp: 1 }, ease: ease.inOutSine },
       ]
     },

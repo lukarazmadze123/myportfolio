@@ -54,7 +54,7 @@ export function End() {
         set: {
           ...LATE,
           pan: PAN,
-          ...(mobile ? behindSill(0.56, 0.9, () => board.current?.offsetHeight ?? viewport.sill, () => stop.y + 12) : standing(0.79, 1.24)),
+          ...(mobile ? behindSill(0.47, 0.9, () => board.current?.offsetHeight ?? viewport.sill, () => stop.y + 12) : standing(0.74, 1.24)),
         },
       },
     ],

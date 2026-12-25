@@ -36,7 +36,7 @@ interface Thing {
 
 const wave = (progress: number, front: number, spread: number) => smooth(clamp((progress * (1 + spread) - front) / spread))
 
-/** What David is made of between marble and drawing. Moves on the processor, there are only a few hundred of them. */
+/** What the bust is made of between marble and drawing. Moves on the processor, there are only a few hundred of them. */
 export class Things {
   readonly mesh: THREE.Mesh
   readonly shadow: THREE.Mesh

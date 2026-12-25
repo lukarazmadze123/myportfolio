@@ -2,7 +2,7 @@ import { viewport } from '@/engine/viewport'
 
 /**
  * One rectangle as large as the stage, with a shader of its own: for photographs that need more than the browser
- * can do with them. Everything here is a few calls to WebGL, three.js belongs to David.
+ * can do with them. Everything here is a few calls to WebGL, three.js belongs to the bust.
  */
 
 const VERTEX = /* glsl */ `#version 300 es

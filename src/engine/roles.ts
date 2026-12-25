@@ -4,20 +4,20 @@ import { clamp, lerp } from './math'
 import { pointer } from './pointer'
 import { viewport } from './viewport'
 
-/** Landmarks read off the scan, in head units: height and depth along the middle of the face. */
+/** Landmarks read off the bust, in head units: height and depth along the middle of the face. */
 export const FACE = {
-  crown: 0.72,
-  hairline: 0.25,
-  brow: 0.1,
+  crown: 0.68,
+  hairline: 0.37,
+  brow: 0.09,
   noseTip: -0.215,
   noseBase: -0.27,
-  chin: -0.54,
-  /** He fits a circle: 1.26 from crown to chin, 1.21 from fringe to nape. */
-  circle: { y: 0.09, z: 0.055, r: 0.63 },
+  chin: -0.59,
+  /** He fits a circle: 1.27 from crown to chin, 1.23 from fringe to nape. */
+  circle: { y: 0.045, z: -0.25, r: 0.635 },
 } as const
 
 /** Where the pen first touches the drawing: the tip of his nose. */
-export const PEN: [number, number, number] = [0.021, FACE.noseTip, 0.455]
+export const PEN: [number, number, number] = [-0.018, FACE.noseTip, 0.509]
 
 /** The seat among the things that stays free for the dot when the collection is laid out. Filled in by the canvas. */
 export const pageSeat = { x: 900, y: 420, r: 30 }

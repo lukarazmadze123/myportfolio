@@ -1,5 +1,5 @@
 """
-Renders the things David is made of, each as a cut-out on a transparent ground, into assets-src/things/.
+Renders the things the bust is made of, each as a cut-out on a transparent ground, into assets-src/things/.
 They are a web developer's and designer's things: keycaps, a mouse, lenses, cables, a browser window,
 chips. All of them are modelled here from nothing, so none of them needs a credit.
 

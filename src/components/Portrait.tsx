@@ -1,5 +1,5 @@
 /**
- * For the page without motion: David, his shadow and the light on the wall, laid over the same wall. Where he
+ * For the page without motion: the bust, its shadow and the light on the wall, laid over the same wall. Where he
  * stands depends on the words above him, so there is a picture for every shape of screen. `scripts/stills.mjs` takes them.
  */
 export function Portrait({ name, className }: { name: 'opening' | 'end'; className: string }) {

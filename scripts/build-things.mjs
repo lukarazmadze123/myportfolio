@@ -1,5 +1,5 @@
 /**
- * Packs the pictures of the things David is made of into one picture:
+ * Packs the pictures of the things the bust is made of into one picture:
  *
  *   public/textures/things.webp        for computers
  *   public/textures/things-small.webp  for phones, half the size

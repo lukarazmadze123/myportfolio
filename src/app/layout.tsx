@@ -4,7 +4,7 @@ import { site } from '@/config/site'
 import { cherry, dachi, holtwood, iceberg, spicy } from './fonts'
 import './globals.css'
 
-const cover = [{ url: '/social/home.jpg', width: 1200, height: 630, alt: 'Digital craft. Built with intent. Michelangelo’s David looks at the headline.' }]
+const cover = [{ url: '/social/home.jpg', width: 1200, height: 630, alt: 'Digital craft. Built with intent. A marble bust looks at the headline.' }]
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),

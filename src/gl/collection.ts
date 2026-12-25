@@ -49,19 +49,19 @@ const FEATURES: Look[] = [
   ['ram', 0.45, -0.04, 0.36, -1.35, false, 0.02],
   ['plane', 0.475, -0.27, 0.29, 0.06, false, 0.06],
   // The desk on the hill.
-  ['laptop', 0.06, 0.81, 0.42, 0, false, 0.04],
-  ['terminal', -0.19, 0.69, 0.33, 0.07, false, 0.16],
-  ['cursor', 0.3, 0.67, 0.29, -0.06, false, 0.14],
-  ['phone', -0.42, 0.49, 0.31, 0.14, false, 0.16],
-  ['chip', 0.45, 0.46, 0.27, -0.14, false, 0.16],
-  ['swatches', 0.08, 0.55, 0.36, 0, false, 0.18],
-  ['floppy', -0.17, 0.42, 0.25, 0.08, false, 0.2],
+  ['laptop', 0.04, 0.73, 0.42, 0, false, 0.04],
+  ['terminal', -0.2, 0.63, 0.33, 0.07, false, 0.16],
+  ['cursor', 0.29, 0.62, 0.29, -0.06, false, 0.14],
+  ['phone', -0.42, 0.46, 0.31, 0.14, false, 0.16],
+  ['chip', 0.44, 0.44, 0.27, -0.14, false, 0.16],
+  ['swatches', 0.07, 0.53, 0.36, 0, false, 0.18],
+  ['floppy', -0.18, 0.41, 0.25, 0.08, false, 0.2],
   // His shoulders.
-  ['server', -0.07, -0.66, 0.42, 0.05, false, 0.04],
-  ['pennib', 0.09, -0.67, 0.34, -0.04, false, 0.05],
-  ['bezier', 0.22, -0.66, 0.34, -0.08, false, 0.04],
-  ['knob', 0.44, -0.7, 0.3, -0.2, false, 0.05],
-  ['headphones', 0.36, -0.52, 0.46, -0.35, false, 0.09],
+  ['server', -0.28, -0.98, 0.42, 0.05, false, 0.04],
+  ['pennib', -0.05, -1.01, 0.34, -0.04, false, 0.05],
+  ['bezier', 0.18, -0.99, 0.34, -0.08, false, 0.04],
+  ['knob', 0.52, -0.93, 0.3, -0.2, false, 0.05],
+  ['headphones', 0.34, -0.66, 0.46, -0.35, false, 0.09],
 ]
 
 /** What fills the space between them: how often, how large, and whether it hangs or lies any way round. */
@@ -81,16 +81,16 @@ const FILL: Record<'hair' | 'face' | 'neck', { room: number; kinds: [Kind, share
 const MIRRORS = new Set<Kind>(['cable', 'cableBrick', 'usb', 'switch', 'led', 'plane', 'pin'])
 
 const regionOf = ({ x, y, z }: THREE.Vector3): keyof typeof FILL =>
-  y < -0.56 || (y < -0.44 && z < 0.1) ? 'neck' : y > 0.23 || (z < -0.1 && y > -0.46) || (Math.abs(x) > 0.35 && y > 0.03 && z < 0.26) ? 'hair' : 'face'
+  y < -0.62 || (y < -0.46 && z < -0.05) ? 'neck' : y > 0.3 || (z < -0.3 && y > -0.46) || (Math.abs(x) > 0.36 && y > 0.03 && z < 0.08) ? 'hair' : 'face'
 
 /** Gives every spot of his head to a thing. The features first, then the others as close as they fit. */
-export function seatThings({ surface, points }: Parts, limit: number): Seat[] {
+export function seatThings({ surface, sketch }: Parts, limit: number): Seat[] {
   const position = surface.getAttribute('position')
   const normal = surface.getAttribute('normal')
   const bake = surface.getAttribute('aBake')
   const front = surface.getAttribute('aFront')
   const random = seeded(17)
-  const spots = [...new Set(points)].filter((v) => position.getY(v) > -0.72)
+  const spots = [...new Set(sketch)].filter((v) => position.getY(v) > -1.12)
   const place = (v: number) => new THREE.Vector3(position.getX(v), position.getY(v), position.getZ(v))
   const facing = (v: number) => new THREE.Vector3(normal.getX(v), normal.getY(v), normal.getZ(v)).normalize()
   const spot = (v: number) => ({ point: place(v), normal: facing(v), front: front.getX(v), open: 0.45 + 0.55 * bake.getX(v) })
